@@ -218,3 +218,20 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ==================================================
+# ALRM V3 Operational Outputs
+# ==================================================
+
+current_signal.json
+
+logs/*.csv
+
+# Local market data
+data/raw_*.csv
+
+# Temporary reports
+reports/temp/
+
+# Diagnostics
+*.tmp
