@@ -36,6 +36,8 @@ CODE_DIR = Path(__file__).resolve().parent
 ROOT_DIR = CODE_DIR.parent
 
 OUTPUT_JSON = ROOT_DIR / "current_signal.json"
+LOG_DIR = ROOT_DIR / "logs"
+HISTORY_FILE = LOG_DIR / "signal_history.csv"
 
 DATA_FILES = {
     "SPX": Path(r"C:\Model\ALRM_V3\data\raw_spx.csv"),
@@ -386,6 +388,50 @@ def signal_label(exposure: float) -> str:
 
 
 # ============================================================
+# SIGNAL HISTORY
+# ============================================================
+
+def append_signal_history(
+    timestamp: str,
+    output: dict,
+) -> None:
+    LOG_DIR.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    rows = []
+
+    for asset, data in output["assets"].items():
+        rows.append({
+            "timestamp": timestamp,
+            "asset": asset,
+            "production_model": data["production_model"],
+            "production_signal": data["production_signal"],
+            "production_exposure": data["production_exposure"],
+            "shadow_model": data["shadow_model"],
+            "shadow_signal": data["shadow_signal"],
+            "shadow_exposure": data["shadow_exposure"],
+            "as_of": data["as_of"],
+        })
+
+    df = pd.DataFrame(rows)
+
+    if HISTORY_FILE.exists():
+        df.to_csv(
+            HISTORY_FILE,
+            mode="a",
+            index=False,
+            header=False,
+        )
+    else:
+        df.to_csv(
+            HISTORY_FILE,
+            index=False,
+        )
+
+
+# ============================================================
 # OUTPUT
 # ============================================================
 
@@ -484,8 +530,6 @@ def main() -> None:
             ppy,
         )
 
-        # Latest valid observation in the available data.
-        # Input files must contain completed daily bars only.
         prod_value = float(
             production_series.iloc[-1]
         )
@@ -549,8 +593,14 @@ def main() -> None:
         output,
     )
 
+    append_signal_history(
+        timestamp,
+        output,
+    )
+
     print("-" * 76)
     print(f"Output updated: {OUTPUT_JSON}")
+    print(f"History updated: {HISTORY_FILE}")
     print("No production/shadow model routing was changed.")
     print()
 
