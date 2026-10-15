@@ -2,7 +2,6 @@ name: ALRM V3 Daily
 
 on:
   workflow_dispatch:
-
   schedule:
     - cron: "23 0 * * *"
 
@@ -16,103 +15,182 @@ concurrency:
 env:
   LOG_BRANCH: forward-log
   PYTHONUNBUFFERED: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
-
   alrm-v3:
-
+    name: ALRM V3 Daily Signals
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
     steps:
-
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: true
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
 
       - name: Install dependencies
+        shell: bash
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
+          python -m pip check
 
-      - name: Verify repository files
+      - name: Verify repository
+        shell: bash
         run: |
           set -euo pipefail
 
-          for file in \
-            data/update_market_data.py \
-            signals/ALRM_SIGNAL_RUNNER.py \
-            reports/SHADOW_MONITOR_REPORT.py \
-            requirements.txt
-          do
-            if [ ! -f "$file" ]; then
-              echo "::error::Missing file: $file"
-              exit 1
-            fi
-          done
-
-          echo "Repository verification complete."
-
-      - name: Download market data
-        run: |
-          set -euo pipefail
-
-          python data/update_market_data.py
-
-      - name: Verify downloaded files
-        run: |
-          set -euo pipefail
-
-          echo "PWD:"
+          echo "Commit: $(git rev-parse HEAD)"
+          echo "Workspace: $GITHUB_WORKSPACE"
           pwd
 
-          echo
-          echo "DATA DIRECTORY:"
-          ls -lah data
+          test -f data/update_market_data.py
+          test -f signals/ALRM_SIGNAL_RUNNER.py
+          test -f reports/SHADOW_MONITOR_REPORT.py
+          test -f requirements.txt
 
-          echo
-          echo "CSV FILES:"
-          find . -name "*.csv"
+          mkdir -p data logs
 
-          test -s data/raw_spx.csv
-          test -s data/raw_ndx.csv
-          test -s data/raw_btc.csv
-          test -s data/raw_eth.csv
-          test -s data/raw_sol.csv
+          sha256sum signals/ALRM_SIGNAL_RUNNER.py
 
-          echo
-          echo "Market data verified."
+      - name: Download market data
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python -u data/update_market_data.py
+
+          echo "Files produced by downloader:"
+          find "$GITHUB_WORKSPACE/data" \
+            -maxdepth 2 -type f -print
+
+      - name: Verify downloaded market data
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cd "$GITHUB_WORKSPACE"
+
+          python - <<'PY'
+          from pathlib import Path
+          import pandas as pd
+
+          root = Path.cwd().resolve()
+          data_dir = root / "data"
+
+          required = [
+              "raw_spx.csv",
+              "raw_ndx.csv",
+              "raw_btc.csv",
+              "raw_eth.csv",
+              "raw_sol.csv",
+          ]
+
+          errors = []
+
+          print("Repository root:", root)
+          print("Data directory:", data_dir)
+
+          for name in required:
+              path = data_dir / name
+              print(f"\nChecking: {path}")
+
+              if not path.is_file():
+                  errors.append(f"Missing file: {path}")
+                  continue
+
+              if path.stat().st_size == 0:
+                  errors.append(f"Empty file: {path}")
+                  continue
+
+              try:
+                  df = pd.read_csv(path)
+              except Exception as exc:
+                  errors.append(f"Invalid CSV {name}: {exc}")
+                  continue
+
+              columns = {
+                  str(c).strip().lower(): c
+                  for c in df.columns
+              }
+
+              print("Rows:", len(df))
+              print("Columns:", list(df.columns))
+
+              if df.empty:
+                  errors.append(f"No rows: {name}")
+                  continue
+
+              if not any(
+                  c in columns
+                  for c in ("date", "datetime", "timestamp")
+              ):
+                  errors.append(f"Missing date column: {name}")
+
+              if not any(
+                  c in columns
+                  for c in (
+                      "adj close", "adj_close",
+                      "close", "price", "value"
+                  )
+              ):
+                  errors.append(f"Missing price column: {name}")
+
+          if errors:
+              for error in errors:
+                  print("ERROR:", error)
+              raise SystemExit(1)
+
+          print("\nAll five market-data files verified.")
+          PY
 
       - name: Run ALRM signal engine
+        shell: bash
+        env:
+          ALRM_EXCLUDE_BAR_DATE: ""
         run: |
           set -euo pipefail
 
+          cd "$GITHUB_WORKSPACE"
           export ALRM_EXCLUDE_BAR_DATE="$(date -u +%F)"
 
-          echo "ALRM_EXCLUDE_BAR_DATE=$ALRM_EXCLUDE_BAR_DATE"
+          echo "Exclusion date: $ALRM_EXCLUDE_BAR_DATE"
+          echo "SPX file:"
+          ls -lh "$GITHUB_WORKSPACE/data/raw_spx.csv"
+          sha256sum "$GITHUB_WORKSPACE/data/raw_spx.csv"
 
-          python signals/ALRM_SIGNAL_RUNNER.py
+          python -u "$GITHUB_WORKSPACE/signals/ALRM_SIGNAL_RUNNER.py"
+
+          test -s "$GITHUB_WORKSPACE/current_signal.json"
+          python -m json.tool current_signal.json
 
       - name: Run shadow monitor
+        shell: bash
         run: |
           set -euo pipefail
 
-          python reports/SHADOW_MONITOR_REPORT.py
+          cd "$GITHUB_WORKSPACE"
+          python -u reports/SHADOW_MONITOR_REPORT.py
 
-      - name: Upload artifacts
+          test -s reports/shadow_monitor/latest_report.csv
+
+      - name: Upload ALRM artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: alrm-v3-daily-${{ github.run_number }}
-          retention-days: 30
           if-no-files-found: warn
+          retention-days: 30
           path: |
             current_signal.json
             logs/signal_history.csv
@@ -122,40 +200,3 @@ jobs:
             data/raw_btc.csv
             data/raw_eth.csv
             data/raw_sol.csv
-
-      - name: Commit forward logs
-        if: success()
-        run: |
-          set -euo pipefail
-
-          LOGDIR="$RUNNER_TEMP/forward-log"
-
-          if git fetch origin "$LOG_BRANCH"; then
-            git worktree add -B "$LOG_BRANCH" "$LOGDIR" "origin/$LOG_BRANCH"
-          else
-            git worktree add --orphan -b "$LOG_BRANCH" "$LOGDIR"
-          fi
-
-          mkdir -p "$LOGDIR/logs"
-          mkdir -p "$LOGDIR/reports/shadow_monitor"
-
-          cp logs/signal_history.csv \
-             "$LOGDIR/logs/signal_history.csv"
-
-          cp reports/shadow_monitor/latest_report.csv \
-             "$LOGDIR/reports/shadow_monitor/latest_report.csv"
-
-          cd "$LOGDIR"
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git add -A
-
-          if git diff --cached --quiet; then
-            echo "No changes."
-            exit 0
-          fi
-
-          git commit -m "ALRM V3 daily update $(date -u +%F)"
-          git push origin "HEAD:refs/heads/$LOG_BRANCH"
