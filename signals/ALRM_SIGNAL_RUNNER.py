@@ -595,6 +595,27 @@ def main() -> None:
 
         print(f"\n[ENGINE] Processing {asset}")
 
+        from pathlib import Path
+        import os
+
+        print("\n========== SPX PATH DIAGNOSTICS ==========")
+        print("Working directory:", os.getcwd())
+        print("Runner location:", Path(__file__).resolve())
+        print("Path supplied to load_close:", repr(path))
+        print("Resolved input path:", Path(path).resolve())
+        print("File exists:", Path(path).is_file())
+        print("Parent directory exists:", Path(path).parent.is_dir())
+
+        data_dir = Path("/home/runner/work/ALRM_V3/ALRM_V3/data")
+        print("Data directory contents:")
+        if data_dir.is_dir():
+            for item in sorted(data_dir.iterdir()):
+                print(" ", item.name, item.stat().st_size, "bytes")
+        else:
+            print("DATA DIRECTORY DOES NOT EXIST")
+
+        print("==========================================\n")
+
         close = load_close(path)
 
         ppy = 365 if asset in CRYPTO else 252
