@@ -1,10 +1,11 @@
 name: ALRM V3 Daily
 
-'on':
+on:
   workflow_dispatch:
-
   schedule:
-    - cron: "0 23 * * *"
+    # 00:17 UTC: after the daily crypto bar has closed. Off-minute because
+    # top-of-the-hour scheduled runs are often delayed.
+    - cron: "17 0 * * *"
 
 permissions:
   contents: write
@@ -13,97 +14,117 @@ concurrency:
   group: alrm-v3-daily
   cancel-in-progress: false
 
+env:
+  LOG_BRANCH: forward-log
+
 jobs:
   alrm-v3:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
-      - name: Checkout
+      - name: Checkout code
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: requirements.txt
 
-      - name: Install Packages
+      - name: Install packages
         run: |
           python -m pip install --upgrade pip
-          pip install pandas numpy
+          pip install -r requirements.txt
 
-      - name: Run Signal Engine
-        run: |
-          python signals/ALRM_SIGNAL_RUNNER.py
-
-      - name: Run Shadow Monitor Report
-        run: |
-          python reports/SHADOW_MONITOR_REPORT.py
-
-      - name: Upload Current Signal
-        uses: actions/upload-artifact@v4
-        with:
-          name: current-signal
-          path: current_signal.json
-
-      - name: Upload Signal History
-        uses: actions/upload-artifact@v4
-        with:
-          name: signal-history
-          path: logs/signal_history.csv
-
-      - name: Upload Shadow Monitor Report
-        uses: actions/upload-artifact@v4
-        with:
-          name: shadow-monitor-report
-          path: reports/shadow_monitor/latest_report.csv
-
-      - name: Commit Results
-        shell: bash
+      - name: Prepare log branch
         run: |
           set -euo pipefail
+          LOGDIR="$RUNNER_TEMP/forward-log"
+          if git fetch origin "$LOG_BRANCH"; then
+            git worktree add -B "$LOG_BRANCH" "$LOGDIR" "origin/$LOG_BRANCH"
+          else
+            git worktree add --orphan -b "$LOG_BRANCH" "$LOGDIR"
+          fi
+          mkdir -p logs
+          if [ -f "$LOGDIR/logs/signal_history.csv" ]; then
+            cp "$LOGDIR/logs/signal_history.csv" logs/signal_history.csv
+          fi
 
-          git config user.name "github-actions"
+      - name: Run signal engine
+        run: |
+          set -euo pipefail
+          # The runner must ignore any bar dated on or after this UTC date.
+          export ALRM_EXCLUDE_BAR_DATE="$(date -u +%F)"
+          python signals/ALRM_SIGNAL_RUNNER.py
+
+      - name: Run shadow monitor report
+        run: |
+          set -euo pipefail
+          python reports/SHADOW_MONITOR_REPORT.py
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alrm-v3-daily-${{ github.run_id }}
+          path: |
+            current_signal.json
+            logs/signal_history.csv
+            reports/shadow_monitor/latest_report.csv
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Commit results to log branch
+        run: |
+          set -euo pipefail
+          LOGDIR="$RUNNER_TEMP/forward-log"
+          DAY="$(date -u +%F)"
+
+          # One dated snapshot per day (a same-day re-run overwrites only that day),
+          # plus a latest/ copy and the running history file.
+          mkdir -p "$LOGDIR/daily/$DAY" "$LOGDIR/latest" "$LOGDIR/logs"
+          cp current_signal.json "$LOGDIR/daily/$DAY/current_signal.json"
+          cp reports/shadow_monitor/latest_report.csv "$LOGDIR/daily/$DAY/shadow_report.csv"
+          cp logs/signal_history.csv "$LOGDIR/daily/$DAY/signal_history.csv"
+          cp current_signal.json "$LOGDIR/latest/current_signal.json"
+          cp reports/shadow_monitor/latest_report.csv "$LOGDIR/latest/shadow_report.csv"
+          cp logs/signal_history.csv "$LOGDIR/logs/signal_history.csv"
+
+          # Provenance: which code and environment produced this signal.
+          {
+            echo "{"
+            echo "  \"utc_date\": \"$DAY\","
+            echo "  \"run_id\": \"$GITHUB_RUN_ID\","
+            echo "  \"code_sha\": \"$GITHUB_SHA\","
+            echo "  \"python\": \"$(python --version 2>&1)\","
+            echo "  \"requirements_sha256\": \"$(sha256sum requirements.txt | cut -d' ' -f1)\","
+            echo "  \"signal_sha256\": \"$(sha256sum current_signal.json | cut -d' ' -f1)\""
+            echo "}"
+          } > "$LOGDIR/daily/$DAY/meta.json"
+
+          cd "$LOGDIR"
+          git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          cp current_signal.json "$RUNNER_TEMP/current_signal.json"
-          cp logs/signal_history.csv "$RUNNER_TEMP/signal_history.csv"
-          cp reports/shadow_monitor/latest_report.csv "$RUNNER_TEMP/latest_report.csv"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "ALRM V3 forward log $DAY"
 
           for attempt in 1 2 3 4 5; do
-            echo "Attempt $attempt of 5"
-
-            git fetch origin main
-            git reset --hard origin/main
-
-            mkdir -p logs
-            mkdir -p reports/shadow_monitor
-
-            cp "$RUNNER_TEMP/current_signal.json" current_signal.json
-            cp "$RUNNER_TEMP/signal_history.csv" logs/signal_history.csv
-            cp "$RUNNER_TEMP/latest_report.csv" reports/shadow_monitor/latest_report.csv
-
-            git add current_signal.json
-            git add logs/signal_history.csv
-            git add reports/shadow_monitor/latest_report.csv
-
-            if git diff --cached --quiet; then
-              echo "No changes to commit."
+            echo "Push attempt $attempt of 5"
+            if git push origin "HEAD:refs/heads/$LOG_BRANCH"; then
+              echo "Pushed."
               exit 0
             fi
-
-            git commit -m "Automatic ALRM V3 daily update"
-
-            if git push origin HEAD:refs/heads/main; then
-              echo "ALRM V3 update pushed successfully."
-              exit 0
-            fi
-
-            echo "Push rejected. Retrying."
+            # Dated files never collide. On a rare conflict in latest/ or the
+            # history CSV, keep this run's version.
+            git pull --rebase -X theirs origin "$LOG_BRANCH" || git rebase --abort
             sleep $((attempt * 3))
           done
 
-          echo "ERROR: Push failed after 5 attempts."
+          echo "ERROR: push failed after 5 attempts." >&2
           exit 1
