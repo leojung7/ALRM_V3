@@ -3,7 +3,7 @@ name: ALRM V3 Daily
 on:
   workflow_dispatch:
   schedule:
-    # 00:23 UTC after crypto daily close
+    # 00:23 UTC: after the daily crypto bar has closed (off-minute on purpose).
     - cron: "23 0 * * *"
 
 permissions:
@@ -19,21 +19,38 @@ env:
 jobs:
   alrm-v3:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Check required files
+        run: |
+          set -euo pipefail
+          missing=0
+          for f in requirements.txt data/update_market_data.py signals/ALRM_SIGNAL_RUNNER.py reports/SHADOW_MONITOR_REPORT.py; do
+            if [ ! -f "$f" ]; then
+              echo "::error::Missing required file: $f"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Install packages
         run: |
+          set -euo pipefail
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: Prepare log branch
         run: |
           set -euo pipefail
-
           LOGDIR="$RUNNER_TEMP/forward-log"
 
           if git fetch origin "$LOG_BRANCH"; then
@@ -43,55 +60,130 @@ jobs:
           fi
 
           mkdir -p logs
-
           if [ -f "$LOGDIR/logs/signal_history.csv" ]; then
             cp "$LOGDIR/logs/signal_history.csv" logs/signal_history.csv
           fi
 
-      - name: Download Market Data
+      - name: Download market data
         run: |
+          set -euo pipefail
           python data/update_market_data.py
 
-      - name: Verify Download
+      - name: Verify market data
         run: |
-          ls -la data
+          set -euo pipefail
+          python - <<'PY'
+          import sys, glob, datetime as dt
+          import pandas as pd
+
+          today = dt.datetime.now(dt.timezone.utc).date()
+          files = sorted(glob.glob("data/*.csv"))
+          if not files:
+              print("::error::No CSV files in data/ after download")
+              sys.exit(1)
+
+          bad = False
+          for f in files:
+              df = pd.read_csv(f)
+              if df.empty:
+                  print(f"::error::{f} is empty")
+                  bad = True
+                  continue
+              cols = {c.lower().strip(): c for c in df.columns}
+              dcol = next((cols[k] for k in ("date", "datetime", "timestamp", "time") if k in cols), df.columns[0])
+              last = pd.to_datetime(df[dcol], errors="coerce", utc=True).max()
+              if pd.isna(last):
+                  print(f"::error::{f}: cannot parse dates")
+                  bad = True
+                  continue
+              age = (today - last.date()).days
+              crypto = any(k in f.lower() for k in ("btc", "eth", "sol"))
+              print(f"{f}: rows={len(df)} last_bar={last.date()} age_days={age}")
+              if age < 0:
+                  print(f"::error::{f}: last bar is in the future")
+                  bad = True
+              elif crypto and age == 0:
+                  print(f"::warning::{f}: bar for today (UTC) is present and may be partial; the runner must exclude it")
+              elif crypto and age >= 2:
+                  print(f"::error::{f}: crypto data is stale (last bar {age} days old)")
+                  bad = True
+              elif not crypto and age > 5:
+                  print(f"::error::{f}: data is stale (last bar {age} days old)")
+                  bad = True
+          sys.exit(1 if bad else 0)
+          PY
 
       - name: Run signal engine
         run: |
           set -euo pipefail
-
+          # The runner must ignore any bar dated on or after this UTC date.
           export ALRM_EXCLUDE_BAR_DATE="$(date -u +%F)"
-
           python signals/ALRM_SIGNAL_RUNNER.py
 
       - name: Run shadow monitor report
         run: |
           set -euo pipefail
-
           python reports/SHADOW_MONITOR_REPORT.py
 
       - name: Commit and push forward logs
         run: |
           set -euo pipefail
-
-          git config --global user.name "github-actions"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
           LOGDIR="$RUNNER_TEMP/forward-log"
+          DAY="$(date -u +%F)"
+
+          for f in logs/signal_history.csv reports/shadow_monitor/latest_report.csv; do
+            if [ ! -f "$f" ]; then
+              echo "::error::Expected output missing: $f"
+              exit 1
+            fi
+          done
+
+          # Running copies plus one dated snapshot per day.
+          mkdir -p "$LOGDIR/logs" "$LOGDIR/reports/shadow_monitor" "$LOGDIR/daily/$DAY"
+          cp logs/signal_history.csv "$LOGDIR/logs/signal_history.csv"
+          cp reports/shadow_monitor/latest_report.csv "$LOGDIR/reports/shadow_monitor/latest_report.csv"
+          cp logs/signal_history.csv "$LOGDIR/daily/$DAY/signal_history.csv"
+          cp reports/shadow_monitor/latest_report.csv "$LOGDIR/daily/$DAY/shadow_report.csv"
+          if [ -f current_signal.json ]; then
+            cp current_signal.json "$LOGDIR/daily/$DAY/current_signal.json"
+          fi
+
+          # Input fingerprint: market data is not committed, so record its hashes.
+          find data -maxdepth 1 -name '*.csv' -print0 | sort -z | xargs -r -0 sha256sum > "$LOGDIR/daily/$DAY/data_sha256.txt"
+
+          # Provenance: which code and environment produced this record.
+          {
+            echo "{"
+            echo "  \"utc_date\": \"$DAY\","
+            echo "  \"run_id\": \"$GITHUB_RUN_ID\","
+            echo "  \"code_sha\": \"$GITHUB_SHA\","
+            echo "  \"python\": \"$(python --version 2>&1)\","
+            echo "  \"requirements_sha256\": \"$(sha256sum requirements.txt | cut -d' ' -f1)\","
+            echo "  \"history_sha256\": \"$(sha256sum logs/signal_history.csv | cut -d' ' -f1)\""
+            echo "}"
+          } > "$LOGDIR/daily/$DAY/meta.json"
+
           cd "$LOGDIR"
-
-          mkdir -p logs reports/shadow_monitor
-          cp "$GITHUB_WORKSPACE/logs/signal_history.csv" logs/signal_history.csv 2>/dev/null || true
-          cp "$GITHUB_WORKSPACE/reports/shadow_monitor/latest_report.csv" reports/shadow_monitor/latest_report.csv 2>/dev/null || true
-
-          git add logs/signal_history.csv reports/shadow_monitor/latest_report.csv
-
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
           if git diff --cached --quiet; then
             echo "No changes to log."
             exit 0
           fi
+          git commit -m "ALRM V3 forward log $DAY"
 
-          git commit -m "ALRM V3 forward log update: $(date -u +%Y-%m-%d)"
-          git push origin "$LOG_BRANCH"
+          for attempt in 1 2 3 4 5; do
+            echo "Push attempt $attempt of 5"
+            if git push origin "HEAD:refs/heads/$LOG_BRANCH"; then
+              echo "Forward logs pushed to '$LOG_BRANCH'."
+              exit 0
+            fi
+            # Dated files never collide. On a rare conflict in the running
+            # copies, keep this run's version.
+            git pull --rebase -X theirs origin "$LOG_BRANCH" || git rebase --abort || true
+            sleep $((attempt * 3))
+          done
 
-          echo "Forward logs pushed successfully to branch '$LOG_BRANCH'."
+          echo "::error::Push failed after 5 attempts."
+          exit 1
