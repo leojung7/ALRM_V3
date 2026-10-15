@@ -16,7 +16,7 @@ ROOT.mkdir(parents=True, exist_ok=True)
 
 for ticker, filename in TICKERS.items():
 
-    print(f"Downloading {ticker}")
+    print(f"Downloading {ticker}...")
 
     df = yf.download(
         ticker,
@@ -30,13 +30,13 @@ for ticker, filename in TICKERS.items():
             f"No data returned for {ticker}"
         )
 
+    outfile = ROOT / filename
+
     df.reset_index().to_csv(
-        ROOT / filename,
+        outfile,
         index=False,
     )
 
-    print(
-        f"Saved: {ROOT / filename}"
-    )
+    print(f"Saved: {outfile}")
 
-print("Done.")
+print("Market data update complete.")
