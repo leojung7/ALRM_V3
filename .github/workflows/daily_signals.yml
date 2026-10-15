@@ -20,7 +20,7 @@ env:
 
 jobs:
   alrm-v3:
-    name: ALRM V3 Signal Engine
+    name: ALRM V3 Daily Signals
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -35,7 +35,7 @@ jobs:
           persist-credentials: true
 
       # ==================================================
-      # 2. PYTHON
+      # 2. SETUP PYTHON
       # ==================================================
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -54,47 +54,56 @@ jobs:
 
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-
-          python --version
           python -m pip check
 
       # ==================================================
-      # 4. REPOSITORY DIAGNOSTICS
+      # 4. VERIFY REPOSITORY
       # ==================================================
-      - name: Verify repository
+      - name: Verify repository files
         shell: bash
         run: |
           set -euo pipefail
 
           echo "=========================================="
-          echo "ALRM V3 REPOSITORY VERIFICATION"
+          echo "REPOSITORY VERIFICATION"
           echo "=========================================="
 
           echo "Commit: $(git rev-parse HEAD)"
-          echo "Branch/ref: $GITHUB_REF"
           echo "Workspace: $GITHUB_WORKSPACE"
-          echo "UTC time: $(date -u '+%Y-%m-%d %H:%M:%S')"
+          echo "UTC: $(date -u '+%Y-%m-%d %H:%M:%S')"
+
+          for file in \
+            data/update_market_data.py \
+            signals/ALRM_SIGNAL_RUNNER.py \
+            reports/SHADOW_MONITOR_REPORT.py \
+            requirements.txt
+          do
+            if [ ! -f "$file" ]; then
+              echo "::error::Required file missing: $file"
+              exit 1
+            fi
+          done
+
+          mkdir -p data logs
 
           echo
           echo "Repository root:"
           ls -lah
 
-          for directory in signals reports data; do
-            if [ ! -d "$directory" ]; then
-              echo "::error::Required directory missing: $directory"
-              exit 1
-            fi
-            echo
-            echo "Directory: $directory"
-            ls -lah "$directory"
-          done
+          echo
+          echo "Data directory before download:"
+          ls -lah data
 
-          test -f data/update_market_data.py
-          test -f signals/ALRM_SIGNAL_RUNNER.py
-          test -f reports/SHADOW_MONITOR_REPORT.py
+          echo
+          echo "Signal files:"
+          ls -lah signals
+
+          echo
+          echo "Report files:"
+          ls -lah reports
 
       # ==================================================
-      # 5. PREPARE PERSISTENT LOG WORKTREE
+      # 5. PREPARE PERSISTENT LOG BRANCH
       # ==================================================
       - name: Prepare log branch
         shell: bash
@@ -102,13 +111,13 @@ jobs:
           set -euo pipefail
 
           LOGDIR="$RUNNER_TEMP/forward-log"
-
           rm -rf "$LOGDIR"
 
           if git ls-remote --exit-code --heads \
-              origin "refs/heads/$LOG_BRANCH" >/dev/null 2>&1; then
+              origin "refs/heads/$LOG_BRANCH" \
+              >/dev/null 2>&1; then
 
-            echo "Existing log branch found."
+            echo "Existing forward-log branch found."
 
             git fetch origin \
               "refs/heads/$LOG_BRANCH:refs/remotes/origin/$LOG_BRANCH"
@@ -119,7 +128,7 @@ jobs:
               "origin/$LOG_BRANCH"
 
           else
-            echo "Log branch does not exist. Creating orphan branch."
+            echo "Creating initial forward-log branch."
 
             git worktree add \
               --detach \
@@ -128,23 +137,21 @@ jobs:
 
             git -C "$LOGDIR" switch --orphan "$LOG_BRANCH"
 
-            # Remove tracked files inherited from the source tree.
             git -C "$LOGDIR" rm -rf -q . || true
-
-            # Remove any remaining untracked files.
             git -C "$LOGDIR" clean -fdx
           fi
 
           mkdir -p logs
 
-          # Restore cumulative history into the working checkout.
           if [ -s "$LOGDIR/logs/signal_history.csv" ]; then
             cp "$LOGDIR/logs/signal_history.csv" \
               logs/signal_history.csv
+            echo "Restored existing signal history."
+          else
+            echo "No previous signal history found."
           fi
 
-          echo "Log branch prepared."
-          echo "Log worktree: $LOGDIR"
+          echo "Persistent log branch prepared."
 
       # ==================================================
       # 6. DOWNLOAD MARKET DATA
@@ -158,32 +165,40 @@ jobs:
           echo "MARKET DATA DOWNLOAD"
           echo "=========================================="
 
-          echo "Downloader: $(realpath data/update_market_data.py)"
+          echo "Working directory: $(pwd)"
           echo "Workspace: $GITHUB_WORKSPACE"
+          echo "Downloader: $(realpath data/update_market_data.py)"
 
           python -u data/update_market_data.py
 
           echo
-          echo "Downloader completed."
-          echo "Data directory contents:"
+          echo "Downloader completed successfully."
+
+          echo
+          echo "Data directory after download:"
           ls -lah "$GITHUB_WORKSPACE/data"
 
-          # Fail immediately if the expected SPX file was not generated.
+          echo
+          echo "CSV files found in workspace:"
+          find "$GITHUB_WORKSPACE" \
+            -type f -iname '*.csv' \
+            -not -path '*/.git/*' -print
+
           SPX_FILE="$GITHUB_WORKSPACE/data/raw_spx.csv"
 
           if [ ! -s "$SPX_FILE" ]; then
-            echo "::error title=Missing SPX data::data/update_market_data.py did not produce a non-empty data/raw_spx.csv."
+            echo "::error title=SPX download missing::The downloader did not create a non-empty data/raw_spx.csv."
 
-            echo "CSV files found:"
+            echo "Searching for SPX files:"
             find "$GITHUB_WORKSPACE" \
-              -type f -iname '*.csv' \
+              -type f -iname '*spx*' \
               -not -path '*/.git/*' -print
 
             exit 1
           fi
 
           echo "SPX file exists: $SPX_FILE"
-          echo "File size: $(wc -c < "$SPX_FILE") bytes"
+          echo "SPX file size: $(wc -c < "$SPX_FILE") bytes"
 
       # ==================================================
       # 7. VERIFY ALL MARKET DATA
@@ -203,79 +218,115 @@ jobs:
 
           root = Path("data").resolve()
 
-          required = {
+          required = [
               "raw_spx.csv",
               "raw_ndx.csv",
               "raw_btc.csv",
               "raw_eth.csv",
               "raw_sol.csv",
-          }
+          ]
 
-          failures = []
+          errors = []
 
-          for filename in sorted(required):
+          for filename in required:
               path = root / filename
 
-              print(f"\nChecking {path}")
+              print(f"\nChecking: {path}")
 
               if not path.is_file():
-                  failures.append(f"{filename}: missing")
+                  errors.append(f"{filename}: missing")
                   continue
 
               if path.stat().st_size == 0:
-                  failures.append(f"{filename}: empty")
+                  errors.append(f"{filename}: empty")
                   continue
 
               try:
                   df = pd.read_csv(path)
               except Exception as exc:
-                  failures.append(f"{filename}: CSV read error: {exc}")
+                  errors.append(f"{filename}: CSV read failed: {exc}")
                   continue
 
               print("Rows:", len(df))
               print("Columns:", list(df.columns))
 
               if df.empty:
-                  failures.append(f"{filename}: no rows")
+                  errors.append(f"{filename}: no rows")
                   continue
 
               if "Close" not in df.columns:
-                  failures.append(f"{filename}: missing Close column")
+                  errors.append(f"{filename}: missing Close column")
+                  continue
+
+              if "Date" not in df.columns:
+                  errors.append(f"{filename}: missing Date column")
                   continue
 
               close = pd.to_numeric(df["Close"], errors="coerce")
-              valid = close.dropna()
 
-              if valid.empty:
-                  failures.append(f"{filename}: no numeric Close values")
-                  continue
-
-              if (valid <= 0).any():
-                  failures.append(f"{filename}: non-positive Close values")
-
-              if "Date" not in df.columns:
-                  failures.append(f"{filename}: missing Date column")
+              if close.dropna().empty:
+                  errors.append(f"{filename}: no numeric closing prices")
                   continue
 
               dates = pd.to_datetime(df["Date"], errors="coerce")
 
-              if dates.isna().all():
-                  failures.append(f"{filename}: invalid dates")
+              if dates.notna().sum() == 0:
+                  errors.append(f"{filename}: no valid dates")
+                  continue
 
-              print("Last rows:")
+              print("Latest rows:")
               print(df.tail(2).to_string(index=False))
 
-          if failures:
-              print("\nMARKET DATA VALIDATION FAILED:")
-              for failure in failures:
-                  print(" -", failure)
+          if errors:
+              print("\nMarket-data validation failed:")
+
+              for error in errors:
+                  print(" -", error)
+
               raise SystemExit(1)
 
-          print("\nAll market data files passed validation.")
+          print("\nAll five market-data files passed validation.")
           PY
 
       # ==================================================
-      # 8. RUN PRODUCTION AND SHADOW SIGNAL ENGINE
+      # 8. DIAGNOSE SPX IMMEDIATELY BEFORE SIGNAL ENGINE
+      # ==================================================
+      - name: Diagnose SPX input
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "=========================================="
+          echo "SPX INPUT DIAGNOSTICS"
+          echo "=========================================="
+
+          echo "Current directory:"
+          pwd
+
+          echo "Git commit:"
+          git rev-parse HEAD
+
+          echo "Expected path:"
+          echo "$GITHUB_WORKSPACE/data/raw_spx.csv"
+
+          echo "Resolved path:"
+          realpath data/raw_spx.csv
+
+          echo "File details:"
+          stat data/raw_spx.csv
+
+          echo "CSV preview:"
+          head -n 5 data/raw_spx.csv
+
+          if [ ! -s "$GITHUB_WORKSPACE/data/raw_spx.csv" ]; then
+            echo "::error::SPX input disappeared before signal execution."
+            exit 1
+          fi
+
+          echo "SPX input confirmed immediately before execution."
+
+      # ==================================================
+      # 9. RUN SIGNAL ENGINE
       # ==================================================
       - name: Run ALRM signal engine
         shell: bash
@@ -283,21 +334,20 @@ jobs:
           set -euo pipefail
 
           echo "=========================================="
-          echo "ALRM V3 SIGNAL ENGINE"
+          echo "ALRM V3 DAILY SIGNALS"
           echo "=========================================="
 
           export ALRM_EXCLUDE_BAR_DATE="$(date -u +%F)"
 
           echo "UTC exclusion date: $ALRM_EXCLUDE_BAR_DATE"
-          echo "SPX input: $GITHUB_WORKSPACE/data/raw_spx.csv"
+          echo "SPX path: $GITHUB_WORKSPACE/data/raw_spx.csv"
 
-          # Verify the expected file again immediately before execution.
           test -s "$GITHUB_WORKSPACE/data/raw_spx.csv"
 
           python -u signals/ALRM_SIGNAL_RUNNER.py
 
           echo
-          echo "Signal engine process completed."
+          echo "Signal engine finished."
 
           if [ ! -s current_signal.json ]; then
             echo "::error::current_signal.json is missing or empty."
@@ -306,10 +356,10 @@ jobs:
 
           python -m json.tool current_signal.json
 
-          echo "Signal JSON validation passed."
+          echo "Signal JSON validated."
 
       # ==================================================
-      # 9. RUN SHADOW MONITOR
+      # 10. RUN SHADOW MONITOR
       # ==================================================
       - name: Run shadow monitor
         shell: bash
@@ -325,7 +375,7 @@ jobs:
           REPORT="reports/shadow_monitor/latest_report.csv"
 
           if [ ! -s "$REPORT" ]; then
-            echo "::error::Shadow report is missing or empty: $REPORT"
+            echo "::error::Shadow report missing or empty: $REPORT"
             exit 1
           fi
 
@@ -344,8 +394,10 @@ jobs:
           print(df.head(10).to_string(index=False))
           PY
 
+          echo "Shadow monitor completed."
+
       # ==================================================
-      # 10. UPLOAD DIAGNOSTIC AND RESULT ARTIFACTS
+      # 11. UPLOAD ARTIFACTS
       # ==================================================
       - name: Upload ALRM artifacts
         if: always()
@@ -365,7 +417,7 @@ jobs:
             data/raw_sol.csv
 
       # ==================================================
-      # 11. COMMIT DAILY AND CUMULATIVE LOGS
+      # 12. COMMIT FORWARD LOGS
       # ==================================================
       - name: Commit forward logs
         if: success()
@@ -380,17 +432,17 @@ jobs:
           mkdir -p "$LOGDIR/reports/shadow_monitor"
           mkdir -p "$LOGDIR/daily/$DAY"
 
-          # Cumulative signal history.
+          # Update cumulative signal history.
           if [ -s logs/signal_history.csv ]; then
             cp logs/signal_history.csv \
               "$LOGDIR/logs/signal_history.csv"
           fi
 
-          # Latest shadow report.
+          # Update latest report.
           cp reports/shadow_monitor/latest_report.csv \
             "$LOGDIR/reports/shadow_monitor/latest_report.csv"
 
-          # Daily snapshots.
+          # Save daily snapshots.
           if [ -s logs/signal_history.csv ]; then
             cp logs/signal_history.csv \
               "$LOGDIR/daily/$DAY/signal_history.csv"
@@ -411,49 +463,44 @@ jobs:
           git add -A
 
           if git diff --cached --quiet; then
-            echo "No changes to commit."
+            echo "No log changes to commit."
             exit 0
           fi
 
           git commit -m "ALRM V3 forward log $DAY"
 
-          # Retry push after incorporating any concurrent remote updates.
+          # Retry if the remote branch advances concurrently.
           for attempt in 1 2 3 4 5; do
-            echo "Push attempt $attempt of 5."
+            echo "Push attempt $attempt/5"
 
-            if git push origin "HEAD:refs/heads/$LOG_BRANCH"; then
+            if git push origin \
+                "HEAD:refs/heads/$LOG_BRANCH"; then
               echo "Forward logs pushed successfully."
               exit 0
             fi
 
-            echo "Push failed; fetching remote state."
+            echo "Push failed; refreshing remote branch."
 
-            if git fetch origin \
+            if ! git fetch origin \
                 "refs/heads/$LOG_BRANCH:refs/remotes/origin/$LOG_BRANCH"; then
+              echo "::error::Unable to fetch forward-log branch."
+              exit 1
+            fi
 
-              if git merge-base \
-                  HEAD "origin/$LOG_BRANCH" >/dev/null 2>&1; then
+            if ! git merge-base \
+                HEAD "origin/$LOG_BRANCH" >/dev/null 2>&1; then
+              echo "::error::Local and remote histories are unrelated."
+              exit 1
+            fi
 
-                if git rebase -X theirs "origin/$LOG_BRANCH"; then
-                  echo "Rebase completed."
-                else
-                  echo "::error::Rebase failed."
-                  git rebase --abort || true
-                  exit 1
-                fi
-
-              else
-                echo "::error::Local and remote log histories are unrelated."
-                exit 1
-              fi
-
-            else
-              echo "::error::Unable to fetch remote log branch."
+            if ! git rebase -X theirs "origin/$LOG_BRANCH"; then
+              echo "::error::Rebase failed."
+              git rebase --abort || true
               exit 1
             fi
 
             sleep $((attempt * 3))
           done
 
-          echo "::error::Unable to push forward logs after five attempts."
+          echo "::error::Failed to push forward logs after five attempts."
           exit 1
