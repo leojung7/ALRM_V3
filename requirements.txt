@@ -1,4 +1,5 @@
 # Starter pins. Replace with the exact versions from your local environment:
 #   pip freeze | grep -iE "^(pandas|numpy)=="
-pandas==2.2.3
-numpy==2.1.3
+pandas
+numpy
+yfinance
