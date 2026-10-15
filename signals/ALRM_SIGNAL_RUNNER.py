@@ -47,6 +47,13 @@ DATA_FILES = {
     "SOL": ROOT_DIR / "data" / "raw_sol.csv",
 }
 
+# Optional UTC calendar date to exclude.
+# Set ALRM_EXCLUDE_BAR_DATE=YYYY-MM-DD in GitHub Actions.
+EXCLUDE_BAR_DATE = os.environ.get(
+    "ALRM_EXCLUDE_BAR_DATE",
+    "",
+).strip()
+
 # ============================================================
 # LOCKED PARAMETERS -- DO NOT RETUNE HERE
 # ============================================================
@@ -85,17 +92,38 @@ def load_close(path: Path) -> pd.Series:
 
     Duplicate dates retain the last row in file order.
     Missing or invalid prices are removed.
+
+    If ALRM_EXCLUDE_BAR_DATE is configured, rows on that
+    UTC calendar date are excluded before strategy calculations.
     """
 
-    if not path.exists():
-        raise FileNotFoundError(
-            f"Input file not found: {path}"
+    path = Path(path).resolve()
+
+    print(f"[DATA] Loading input: {path}")
+    print(f"[DATA] Current directory: {Path.cwd()}")
+    print(f"[DATA] File exists: {path.is_file()}")
+    print(f"[DATA] Parent exists: {path.parent.is_dir()}")
+
+    if path.parent.is_dir():
+        print(
+            "[DATA] Parent contents:",
+            sorted(p.name for p in path.parent.iterdir()),
         )
+
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"Input file not found: {path}; "
+            f"cwd={Path.cwd()}; "
+            f"parent_exists={path.parent.is_dir()}"
+        )
+
+    if path.stat().st_size == 0:
+        raise ValueError(f"Input file is empty: {path}")
 
     df = pd.read_csv(path)
 
     if df.empty:
-        raise ValueError(f"Input file is empty: {path}")
+        raise ValueError(f"Input file contains no rows: {path}")
 
     # Case-insensitive column matching.
     cols = {
@@ -118,7 +146,7 @@ def load_close(path: Path) -> pd.Series:
             f"Columns={list(df.columns)}"
         )
 
-    # Prefer an adjusted close when available.
+    # Prefer adjusted close when available.
     close_col = next(
         (
             cols[name]
@@ -146,7 +174,7 @@ def load_close(path: Path) -> pd.Series:
         utc=True,
     )
 
-    # Normalize timestamps to UTC-naive dates.
+    # Normalize timestamps to UTC-naive timestamps.
     dates = dates.dt.tz_convert(None)
 
     prices = pd.to_numeric(
@@ -174,26 +202,74 @@ def load_close(path: Path) -> pd.Series:
             f"No valid close prices remain in {path}"
         )
 
-    series = series.sort_index()
+    # Sort before exclusion and duplicate handling.
+    series = series.sort_index(kind="stable")
 
-    # Deterministic handling of duplicate dates.
+    # Keep the last row in original file order for duplicate dates.
+    # Stable sorting preserves file order for identical timestamps.
     series = series[
         ~series.index.duplicated(keep="last")
     ]
+
+    if EXCLUDE_BAR_DATE:
+        try:
+            exclude_date = pd.Timestamp(
+                EXCLUDE_BAR_DATE,
+                tz="UTC",
+            ).tz_localize(None)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                "ALRM_EXCLUDE_BAR_DATE must be a valid "
+                f"YYYY-MM-DD date; got {EXCLUDE_BAR_DATE!r}"
+            ) from exc
+
+        if exclude_date != exclude_date.normalize():
+            raise ValueError(
+                "ALRM_EXCLUDE_BAR_DATE must represent "
+                "a UTC calendar date."
+            )
+
+        before = len(series)
+
+        series = series[
+            series.index.normalize() != exclude_date
+        ]
+
+        removed = before - len(series)
+
+        print(
+            f"[DATA] {path.name}: excluded UTC date "
+            f"{EXCLUDE_BAR_DATE}; removed {removed} rows"
+        )
+
+    if series.empty:
+        raise ValueError(
+            f"No valid close prices remain after date exclusion: {path}"
+        )
 
     if not series.index.is_monotonic_increasing:
         raise ValueError(
             f"Dates are not sorted in {path}"
         )
 
-    if len(series) < max(
+    minimum_history = max(
         max(DMA_WINDOWS),
         OAC_DMA_WINDOW,
-    ) + 1:
+    ) + 1
+
+    if len(series) < minimum_history:
         raise ValueError(
             f"Insufficient history in {path}: "
-            f"{len(series)} rows"
+            f"{len(series)} rows; "
+            f"minimum required={minimum_history}"
         )
+
+    print(
+        f"[DATA] {path.name}: rows={len(series)}, "
+        f"first={series.index[0].date()}, "
+        f"latest={series.index[-1].date()}, "
+        f"close={series.iloc[-1]:.6f}"
+    )
 
     return series
 
@@ -511,9 +587,13 @@ def main() -> None:
     print(f"Generated: {timestamp}")
     print("Production: OPTION_AC_V1")
     print("Shadow:     DMA_V1 (no capital)")
+    print(f"Repository root: {ROOT_DIR}")
+    print(f"UTC exclusion date: {EXCLUDE_BAR_DATE or '(disabled)'}")
     print("-" * 76)
 
     for asset, path in DATA_FILES.items():
+
+        print(f"\n[ENGINE] Processing {asset}")
 
         close = load_close(path)
 
