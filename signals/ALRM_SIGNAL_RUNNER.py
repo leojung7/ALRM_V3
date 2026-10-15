@@ -40,13 +40,12 @@ LOG_DIR = ROOT_DIR / "logs"
 HISTORY_FILE = LOG_DIR / "signal_history.csv"
 
 DATA_FILES = {
-    "SPX": Path(r"C:\Model\ALRM_V3\data\raw_spx.csv"),
-    "NDX": Path(r"C:\Model\ALRM_V3\data\raw_ndx.csv"),
-    "BTC": Path(r"C:\Model\ALRM_V3\data\raw_btc.csv"),
-    "ETH": Path(r"C:\Model\ALRM_V3\data\raw_eth.csv"),
-    "SOL": Path(r"C:\Model\ALRM_V3\data\raw_sol.csv"),
+    "SPX": ROOT_DIR / "data" / "raw_spx.csv",
+    "NDX": ROOT_DIR / "data" / "raw_ndx.csv",
+    "BTC": ROOT_DIR / "data" / "raw_btc.csv",
+    "ETH": ROOT_DIR / "data" / "raw_eth.csv",
+    "SOL": ROOT_DIR / "data" / "raw_sol.csv",
 }
-
 
 # ============================================================
 # LOCKED PARAMETERS -- DO NOT RETUNE HERE
