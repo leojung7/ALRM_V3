@@ -10,7 +10,8 @@ import yfinance as yf
 # ALRM V3 MARKET DATA UPDATE
 # ============================================================
 
-ROOT = Path(__file__).resolve().parent
+# Anchor ROOT to the repository root directory (one level up from 'data/')
+ROOT = Path(__file__).resolve().parent.parent / "data"
 
 TICKERS = {
     "^GSPC": "raw_spx.csv",
