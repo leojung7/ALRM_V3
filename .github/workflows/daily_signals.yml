@@ -77,6 +77,25 @@ jobs:
 
           for file in \
             data/update_market_data.py \
+
+          - name: Verify downloaded files
+            run: |
+              echo "PWD:"
+              pwd
+
+              echo "DATA DIRECTORY:"
+              ls -lah data || true
+
+              echo "CSV FILES:"
+              find . -name "*.csv"
+
+              test -s data/raw_spx.csv
+              test -s data/raw_ndx.csv
+              test -s data/raw_btc.csv
+              test -s data/raw_eth.csv
+              test -s data/raw_sol.csv
+
+
             signals/ALRM_SIGNAL_RUNNER.py \
             reports/SHADOW_MONITOR_REPORT.py \
             requirements.txt
