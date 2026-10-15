@@ -2,7 +2,6 @@ name: ALRM V3 Daily
 
 on:
   workflow_dispatch:
-
   schedule:
     # 00:17 UTC after crypto daily close
     - cron: "17 0 * * *"
@@ -18,14 +17,11 @@ env:
   LOG_BRANCH: forward-log
 
 jobs:
-
   alrm-v3:
-
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
     steps:
-
       - name: Checkout code
         uses: actions/checkout@v4
 
@@ -34,12 +30,11 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements.txt
 
       - name: Install packages
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install pandas numpy
 
       - name: Prepare log branch
         run: |
@@ -72,3 +67,29 @@ jobs:
           set -euo pipefail
 
           python reports/SHADOW_MONITOR_REPORT.py
+
+      - name: Commit and push forward logs
+        run: |
+          set -euo pipefail
+
+          git config --global user.name "github-actions"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          LOGDIR="$RUNNER_TEMP/forward-log"
+          cd "$LOGDIR"
+
+          mkdir -p logs reports/shadow_monitor
+          cp "$GITHUB_WORKSPACE/logs/signal_history.csv" logs/signal_history.csv 2>/dev/null || true
+          cp "$GITHUB_WORKSPACE/reports/shadow_monitor/latest_report.csv" reports/shadow_monitor/latest_report.csv 2>/dev/null || true
+
+          git add logs/signal_history.csv reports/shadow_monitor/latest_report.csv
+
+          if git diff --cached --quiet; then
+            echo "No changes to log."
+            exit 0
+          fi
+
+          git commit -m "ALRM V3 forward log update: $(date -u +%Y-%m-%d)"
+          git push origin "$LOG_BRANCH"
+
+          echo "Forward logs pushed successfully to branch '$LOG_BRANCH'."
