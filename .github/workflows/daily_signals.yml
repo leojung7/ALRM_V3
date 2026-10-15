@@ -334,7 +334,6 @@ jobs:
           SPX="$GITHUB_WORKSPACE/data/raw_spx.csv"
           RUNNER="$GITHUB_WORKSPACE/signals/ALRM_SIGNAL_RUNNER.py"
 
-          # Fail before Python starts if the input is unavailable.
           test -s "$SPX"
           test -s "$GITHUB_WORKSPACE/data/raw_ndx.csv"
           test -s "$GITHUB_WORKSPACE/data/raw_btc.csv"
@@ -408,12 +407,9 @@ jobs:
       # 11. COMMIT PERSISTENT LOGS
       - name: Commit forward logs
         if: success()
-        env:
-          DAY: ${{ steps.date.outputs.day }}
         run: |
           set -euo pipefail
 
-          # Derive the date at runtime; no dependency on another step.
           DAY="$(date -u +%F)"
           LOGDIR="$RUNNER_TEMP/forward-log"
 
@@ -498,7 +494,7 @@ jobs:
               exit 1
             fi
 
-            sleep "$((attempt * 3))"
+            sleep $((attempt * 3))
           done
 
           echo "::error::Failed to push forward logs after five attempts."
