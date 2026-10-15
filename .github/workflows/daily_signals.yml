@@ -1,0 +1,115 @@
+name: ALRM V3 Daily
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: '0 23 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alrm-v3-daily
+  cancel-in-progress: false
+
+jobs:
+
+  alrm-v3:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install pandas numpy
+
+      - name: Run Signal Engine
+        run: |
+          python signals/ALRM_SIGNAL_RUNNER.py
+
+      - name: Run Shadow Monitor Report
+        run: |
+          python reports/SHADOW_MONITOR_REPORT.py
+
+      - name: Upload Current Signal
+        uses: actions/upload-artifact@v4
+        with:
+          name: current-signal
+          path: current_signal.json
+
+      - name: Upload Signal History
+        uses: actions/upload-artifact@v4
+        with:
+          name: signal-history
+          path: logs/signal_history.csv
+
+      - name: Upload Shadow Monitor Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadow-monitor-report
+          path: reports/shadow_monitor/latest_report.csv
+
+      - name: Commit Results
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          cp current_signal.json "$RUNNER_TEMP/current_signal.json"
+          cp logs/signal_history.csv "$RUNNER_TEMP/signal_history.csv"
+          cp reports/shadow_monitor/latest_report.csv "$RUNNER_TEMP/latest_report.csv"
+
+          for attempt in 1 2 3 4 5; do
+
+            echo "Attempt $attempt of 5"
+
+            git fetch origin main
+            git reset --hard origin/main
+
+            mkdir -p logs
+            mkdir -p reports/shadow_monitor
+
+            cp "$RUNNER_TEMP/current_signal.json" current_signal.json
+            cp "$RUNNER_TEMP/signal_history.csv" logs/signal_history.csv
+            cp "$RUNNER_TEMP/latest_report.csv" reports/shadow_monitor/latest_report.csv
+
+            git add current_signal.json
+            git add logs/signal_history.csv
+            git add reports/shadow_monitor/latest_report.csv
+
+            if git diff --cached --quiet; then
+              echo "No changes to commit."
+              exit 0
+            fi
+
+            git commit -m "Automatic ALRM V3 daily update"
+
+            if git push origin HEAD:refs/heads/main; then
+              echo "ALRM V3 update pushed successfully."
+              exit 0
+            fi
+
+            echo "Push rejected. Retrying."
+
+            sleep $((attempt * 3))
+
+          done
+
+          echo "ERROR: Push failed after 5 attempts."
+          exit 1
