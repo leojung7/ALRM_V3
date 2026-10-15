@@ -1,6 +1,8 @@
-ALRM V3 Certification
+# ALRM V3 Certification
 
-Date: 2026-10-14
+Date
+----
+2026-10-14
 
 Certified Models
 ----------------
@@ -11,8 +13,9 @@ BLEND_DMA_OAC
 
 Verification
 ------------
-Model parity tests passed.
-Runner parity tests passed.
+PASS: Model Parity
+PASS: Runner Parity
+PASS: Import Tests
 
 Reference Artifacts
 -------------------
@@ -20,4 +23,4 @@ reports/certification/
 
 Status
 ------
-Certified baseline frozen.
+Frozen certified baseline.
