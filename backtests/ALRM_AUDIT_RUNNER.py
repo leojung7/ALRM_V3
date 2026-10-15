@@ -21,14 +21,14 @@ DATA_FILES = {
     "NDX": r"C:\Model\ALRM_V2_GITHUB\data\raw_ndx.csv",
     "SPX": r"C:\Model\ALRM_V2_GITHUB\data\raw_spx.csv",
 }
-OUT_DIR = r"C:/Model/ALRM_V22/audit_out"
+OUT_DIR = r"C:/Model/ALRM_V3/reports/audit_out"
 
 CRYPTO = {"BTC", "ETH", "SOL"}
 COST_BPS = [0, 5, 15, 30, 50]
 REPORT_COST = 15                    # cost level used for default printed verdict grid
 
 DEFAULT_CASH_RATE = 0.04            # used only if CASH_RATE_CSV is None
-CASH_RATE_CSV = None                # CSV: date, annual T-bill rate as decimal (0.045)
+CASH_RATE_CSV = r"data\raw\us_3m_tbill.csv"                # CSV: date, annual T-bill rate as decimal (0.045)
 
 SPLIT_DATE = "2022-01-01"           # PRE < split <= OOS. Fix this up front.
 SPLIT_OVERRIDE = {"SOL": "2024-01-01"}   # SOL history is short

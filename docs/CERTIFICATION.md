@@ -1,4 +1,5 @@
-# ALRM V3 Certification
+ALRM V3 Certification
+=====================
 
 Date
 ----
@@ -15,12 +16,13 @@ Verification
 ------------
 PASS: Model Parity
 PASS: Runner Parity
-PASS: Import Tests
 
-Reference Artifacts
--------------------
-reports/certification/
+Baseline Artifacts
+------------------
+audit_metrics.csv
+audit_verdicts.csv
+audit_plateau.csv
 
 Status
 ------
-Frozen certified baseline.
+Frozen Certified Baseline
