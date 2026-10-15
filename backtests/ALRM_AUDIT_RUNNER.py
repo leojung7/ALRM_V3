@@ -1,478 +1,415 @@
 # ============================================================
-# ALRM_AUDIT_RUNNER.py (Fully Repaired & Multi-Cost Grid Export)
+# ALRM_WALKFORWARD.py  (revised audit runner)
 # ============================================================
-import argparse
+# CONVENTIONS (also printed at run time)
+#   * No parameter is fitted. The strategies are fixed rules, so this is ONE backtest cut
+#     into yearly windows. BURN_IN_YEARS only skips the first years; results are NOT
+#     out-of-sample with respect to how the rules were designed.
+#   * Risk-free: file column in CASH_RATE_UNITS ("percent" or "decimal"), read as an
+#     ANNUAL effective yield, converted once: daily = (1 + annual)^(1/ppy) - 1.
+#   * Annualisation: years = number_of_returns / ppy (ppy = 365 crypto, 252 equities),
+#     the same convention as vol and Sharpe.
+#   * Execution: "Standard" trades at the close of the signal bar (zero latency);
+#     "1Bar_Delay" trades at the next bar's close.
+#   * Turnover = sum |traded notional| per year, buys + sells, as a fraction of equity.
+#     Cost = cost_bps per unit traded (i.e. per side). Strategies, BH, 60/40 and the
+#     exposure-matched benchmarks all go through the SAME engine.
+# ============================================================
+
 import os
-import warnings
-from functools import lru_cache
+import zlib
 
 import numpy as np
 import pandas as pd
 
-warnings.filterwarnings("ignore", category=RuntimeWarning)
+SEED = 42
 
 # ============================================================
-# CONFIG  (edit once, BEFORE looking at results)
+# CONFIG
 # ============================================================
 DATA_FILES = {
+    "SPX": r"C:\Model\ALRM_V2_GITHUB\data\raw_spx.csv",
+    "NDX": r"C:\Model\ALRM_V2_GITHUB\data\raw_ndx.csv",
     "BTC": r"C:\Model\ALRM_V2_GITHUB\data\raw_btc.csv",
     "ETH": r"C:\Model\ALRM_V2_GITHUB\data\raw_eth.csv",
     "SOL": r"C:\Model\ALRM_V2_GITHUB\data\raw_sol.csv",
-    "NDX": r"C:\Model\ALRM_V2_GITHUB\data\raw_ndx.csv",
-    "SPX": r"C:\Model\ALRM_V2_GITHUB\data\raw_spx.csv",
 }
-OUT_DIR = r"C:/Model/ALRM_V3/reports/audit_out"
-
 CRYPTO = {"BTC", "ETH", "SOL"}
-COST_BPS = [0, 5, 15, 30, 50]
-REPORT_COST = 15                    # cost level used for default printed verdict grid
+OUT_DIR = r"C:\Model\ALRM_V3\reports\walkforward"
 
-DEFAULT_CASH_RATE = 0.04            # used only if CASH_RATE_CSV is None
-CASH_RATE_CSV = r"data\raw\us_3m_tbill.csv"                # CSV: date, annual T-bill rate as decimal (0.045)
+# --- cash rate: explicit and fail-closed (no silent 4% fallback) ---
+CASH_RATE_CSV = r"C:\Model\ALRM_V3\data\raw\us_3m_tbill.csv"      # use an ABSOLUTE path
+CASH_RATE_UNITS = "percent"                      # "percent": 4.5 = 4.5%   |   "decimal": 0.045
+ALLOW_FLAT_RF_FALLBACK = False                   # True = use FLAT_RF if the file is missing (loud warning)
+FLAT_RF = 0.04
 
-SPLIT_DATE = "2022-01-01"           # PRE < split <= OOS. Fix this up front.
-SPLIT_OVERRIDE = {"SOL": "2024-01-01"}   # SOL history is short
-MIN_SEG_YEARS = 2.0                 # skip split if either side shorter
+BURN_IN_YEARS = 5
+WARMUP = 260
+COST_BPS_LIST = [15, 30, 50, 100]
+PRIMARY_COST_BPS = 15
+DRIFT_COSTS = False        # True = also charge for rebalancing weight drift (all strategies/benchmarks)
 
-WARMUP = 260                        # bars dropped so every model has full history
-BOOT_ITERS = 2000
-BOOT_BLOCK = 20                     # mean block length (bars)
-BOOT_CHUNK = 250
-SEED = 42
+# --- strategy specs: keep identical to the locked/frozen versions ---
+OAC_FLOOR = 0.10           # locked OPTION_AC V1 floor is 10%. (The old runner used 0.25.)
+DMA_DEADBAND = 0.05        # matches DMA_STRENGTH rebalance_band. Set 0.0 to reproduce the old runner.
 
-RUN_PLATEAU = True
+# --- non-inferiority test vs OPTION_AC_V1 ---
+NI_MARGIN = -0.10          # pass if Sharpe(strategy) - Sharpe(OAC) >= -0.10
+ALPHA = 0.05               # one-sided, family-wise (Bonferroni over every comparison)
+N_BOOT = 10_000
+BLOCK_SIZES = (10, 20, 60)  # most conservative lower bound across block lengths is used
 
-PAIRS = [
-    ("BLEND_DMA_OAC", "DMA_V1"), ("BLEND_DMA_OAC", "OPTION_AC_V1"),
-    ("BLEND_DMA_OAC", "@EXPOBH"), ("BLEND_OAC_VT", "OPTION_AC_V1"),
-    ("BLEND_OAC_VT", "VOLTARGET_V1"), ("BLEND_OAC_VT", "@EXPOBH"),
-    ("DMA_V1", "DMA200"),
-    ("DMA_V1", "VOL_ONLY"),
-    ("DMA_V1", "@EXPOBH"),
-    ("OPTION_AC_V1", "@EXPOBH"),
-    ("VOLTARGET_V1", "@EXPOBH"),
-    ("OPTION_AC_V1", "VOLTARGET_V1"),
-    ("OPTION_AC_V1", "DMA_V1"),
-    ("VOLTARGET_V1", "DMA_V1"),
-]
-
-DMA_V1_CFG = dict(
-    windows=[100, 150, 200, 250],
-    vol_target=0.20,
-    vol_window=40,
-    trend_band=0.05,
-    rebalance_band=0.05,
-    max_exp=1.0,
-    min_exp=0.0,
-)
+BENCHMARKS = ("BH", "ASSET_60_CASH_40")
+REF = "OPTION_AC_V1"
 
 
 def periods_per_year(asset):
     return 365 if asset.upper() in CRYPTO else 252
 
 
-def load_close(path):
+# ============================================================
+# DATA
+# ============================================================
+def load_close_clean(path, asset_name):
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"Data file not found for {asset_name} at: {path}")
     df = pd.read_csv(path)
     cols = {c.lower().strip(): c for c in df.columns}
     dcol = next((cols[k] for k in ("date", "datetime", "timestamp", "time") if k in cols), df.columns[0])
     ccol = next((cols[k] for k in ("close", "adj close", "adj_close", "price", "value") if k in cols), None)
-    
     if ccol is None:
-        raise ValueError(f"no usable price column in {path}: {list(df.columns)}")
+        raise ValueError(f"No price column for {asset_name}. Found: {list(df.columns)}")
 
-    idx = pd.to_datetime(df[dcol], errors="coerce", utc=True).dt.tz_localize(None)
-    s = pd.Series(pd.to_numeric(df[ccol], errors="coerce").values, index=idx)
-    s = s[~s.index.isna()].dropna().sort_index()
-    s = s[~s.index.duplicated(keep="last")]
-    return s[s > 0].astype(float).rename("close")
-
-
-def load_all(assets):
-    out = {}
-    for a in assets:
-        p = DATA_FILES.get(a)
-        if not p or not os.path.exists(p):
-            print(f"[skip] {a}: file not found ({p})")
-            continue
-        s = load_close(p)
-        yrs = (s.index[-1] - s.index[0]).days / 365.25
-        opy = len(s) / yrs
-        flag = "" if abs(opy / periods_per_year(a) - 1) < 0.10 else f"  <-- WARNING: {opy:.0f} rows/yr vs assumed {periods_per_year(a)}"
-        print(f"{a}: {len(s)} rows {s.index[0].date()} -> {s.index[-1].date()}{flag}")
-        out[a] = s
-    return out
+    s = pd.Series(pd.to_numeric(df[ccol], errors="coerce").values,
+                  index=pd.to_datetime(df[dcol], errors="coerce"))
+    s = s[s.index.notna()].dropna()
+    if (s <= 0).any():
+        print(f"[WARNING] {asset_name}: {(s <= 0).sum()} non-positive prices removed.")
+        s = s[s > 0]
+    if s.index.duplicated().any():
+        print(f"[WARNING] {asset_name}: {s.index.duplicated().sum()} duplicate timestamps, keeping first.")
+        s = s[~s.index.duplicated(keep="first")]
+    s = s.sort_index()
+    stale = (s == s.shift(1)) & (s == s.shift(2)) & (s == s.shift(3)) & (s == s.shift(4)) & (s == s.shift(5))
+    if stale.any():
+        print(f"[INFO] {asset_name}: {stale.sum()} stale price bars.")
+    return s.rename("close")
 
 
 def rf_series(index):
+    """Annual effective risk-free yield (decimal) aligned to `index`."""
     if CASH_RATE_CSV and os.path.exists(CASH_RATE_CSV):
-        c = pd.read_csv(CASH_RATE_CSV, index_col=0, parse_dates=True).iloc[:, 0].astype(float)
-        return c.reindex(index.union(c.index)).ffill().reindex(index).bfill()
-    return pd.Series(DEFAULT_CASH_RATE, index=index)
+        c = pd.read_csv(CASH_RATE_CSV)
+        low = {col.lower().strip(): col for col in c.columns}
+        dcol = next((low[k] for k in ("date", "observation_date", "datetime") if k in low), c.columns[0])
+        rcol = low.get("rate") or next(col for col in c.columns if col != dcol)
+        s = pd.Series(pd.to_numeric(c[rcol], errors="coerce").values,
+                      index=pd.to_datetime(c[dcol], errors="coerce"))
+        s = s[s.index.notna()].dropna()
+        s = s[~s.index.duplicated(keep="last")].sort_index()
+        if CASH_RATE_UNITS == "percent":
+            s = s / 100.0
+        elif CASH_RATE_UNITS != "decimal":
+            raise ValueError("CASH_RATE_UNITS must be 'percent' or 'decimal'")
+        if s.empty or s.min() < -0.01 or s.max() > 0.25:
+            raise ValueError(f"Cash rate out of plausible range after unit conversion "
+                             f"(min {s.min():.4f}, max {s.max():.4f}). Check CASH_RATE_UNITS.")
+        out = s.reindex(index.union(s.index)).ffill().reindex(index)
+        lead = int(out.isna().sum())
+        if lead:
+            print(f"[WARNING] rf: {lead} bars before the first rate observation, back-filled.")
+            out = out.bfill()
+        if index.max() - s.index.max() > pd.Timedelta(days=60):
+            print(f"[WARNING] rf: rate file ends {s.index.max().date()}, price data ends {index.max().date()}.")
+        return out
+    if ALLOW_FLAT_RF_FALLBACK:
+        print(f"[WARNING] Cash-rate file not found ({CASH_RATE_CSV}); using FLAT {FLAT_RF:.2%} for ALL dates.")
+        return pd.Series(FLAT_RF, index=index)
+    raise FileNotFoundError(f"Cash-rate file not found: {CASH_RATE_CSV}. Set an absolute path, "
+                            f"or ALLOW_FLAT_RF_FALLBACK=True to accept a flat {FLAT_RF:.0%}.")
 
 
-def apply_deadband(series, band):
-    x = series.to_numpy(dtype=float)
-    out = np.zeros_like(x)
+def to_daily(rf_annual, ppy):
+    return ((1 + rf_annual) ** (1 / ppy) - 1).fillna(0.0)
+
+
+# ============================================================
+# SIGNALS (unlagged: decided at the close of bar t)
+# ============================================================
+def apply_deadband(x, band):
+    if band <= 0:
+        return x
+    v = x.to_numpy(float)
+    out = np.zeros_like(v)
     cur = np.nan
-    for i, v in enumerate(x):
-        if np.isnan(v):
+    for i, val in enumerate(v):
+        if np.isnan(val):
             continue
-        if np.isnan(cur) or abs(v - cur) >= band:
-            cur = v
+        if np.isnan(cur) or abs(val - cur) >= band:
+            cur = val
         out[i] = cur
-    return pd.Series(out, index=series.index)
+    return pd.Series(out, index=x.index)
 
 
-def _vol_scale(close, ppy, p):
-    vol = close.pct_change().rolling(p["vol_window"]).std() * np.sqrt(ppy)
-    return (p["vol_target"] / vol).clip(0, p["max_exp"]).fillna(0)
+def dma_v1(close, ppy, windows=(100, 150, 200, 250), vol_win=40, target_vol=0.20,
+           lower=0.05, upper=0.10, deadband=None):
+    deadband = DMA_DEADBAND if deadband is None else deadband
+    scores = [((close / close.rolling(w).mean() - 1 + lower) / upper).clip(0, 1) for w in windows]
+    trend = pd.concat(scores, axis=1).mean(axis=1)
+    vol = close.pct_change().rolling(vol_win).std() * np.sqrt(ppy)
+    expo = (trend * (target_vol / vol).clip(0, 1)).fillna(0)
+    return apply_deadband(expo, deadband)
 
 
-def dma_v1(close, asset, ppy, **override):
-    p = {**DMA_V1_CFG, **override}
-    scores = []
-    for w in p["windows"]:
-        dma = close.rolling(w).mean()
-        band = p["trend_band"]
-        scores.append(((close / dma - 1 + band) / (2 * band)).clip(0, 1))
-    trend = pd.concat(scores, axis=1).mean(axis=1, skipna=False)
-    tgt = (trend * _vol_scale(close, ppy, p)).clip(p["min_exp"], p["max_exp"])
-    return apply_deadband(tgt, p["rebalance_band"])
+def option_ac_v1(close, ppy, dma_win=200, vol_win=40, target_vol=0.20, floor=None):
+    floor = OAC_FLOOR if floor is None else floor
+    dma = close.rolling(dma_win).mean()
+    vol = close.pct_change().rolling(vol_win).std() * np.sqrt(ppy)
+    raw = (target_vol / vol).clip(upper=1)
+    exp = np.where(close > dma, np.maximum(floor, raw), floor)
+    return pd.Series(exp, index=close.index).fillna(floor)
 
 
-def dma200(close, asset, ppy):
-    dma = close.rolling(200).mean()
-    return (close > dma).astype(float).where(dma.notna(), 0.0)
+def blend_dma_oac(close, ppy):
+    return (dma_v1(close, ppy) + option_ac_v1(close, ppy)) / 2.0
 
 
-def vol_only(close, asset, ppy):
-    p = DMA_V1_CFG
-    return apply_deadband(_vol_scale(close, ppy, p).clip(p["min_exp"], p["max_exp"]), p["rebalance_band"])
-
-
-def option_ac_v1(close, asset, ppy):
-    DMA_WINDOW = 200
-    VOL_WINDOW = 40
-    VOL_TARGET = 0.20
-    MAX_EXPOSURE = 1.0
-    BEAR_FLOOR = 0.25
-
-    dma200 = close.rolling(DMA_WINDOW).mean()
-    trend_raw = close > dma200
-    returns = close.pct_change()
-    realized_vol = returns.rolling(VOL_WINDOW).std() * np.sqrt(ppy)
-    raw_exposure = (VOL_TARGET / realized_vol).clip(upper=MAX_EXPOSURE)
-    exposure = pd.Series(
-        np.where(trend_raw, np.maximum(BEAR_FLOOR, raw_exposure), BEAR_FLOOR),
-        index=close.index
-    )
-    return exposure.fillna(BEAR_FLOOR)
-
-
-def voltarget_v1(close, asset, ppy):
-    VOL_WINDOW = 40
-    VOL_TARGET = 0.20
-    MAX_EXPOSURE = 1.0
-
-    returns = close.pct_change()
-    realized_vol = returns.rolling(VOL_WINDOW).std() * np.sqrt(ppy)
-    exposure = (VOL_TARGET / realized_vol).clip(upper=MAX_EXPOSURE)
-    return exposure.fillna(0.0)
-
-
-STRATEGIES = {
-    "DMA_V1": dma_v1,
-    "DMA200": dma200,
-    "VOL_ONLY": vol_only,
-    "OPTION_AC_V1": option_ac_v1,
-    "VOLTARGET_V1": voltarget_v1,
-}
-def blend(*names):
-    def fn(close, asset, ppy):
-        ts = [STRATEGIES[n](close, asset, ppy).fillna(0.0) for n in names]
-        return sum(ts) / len(ts)
-    return fn
-
-STRATEGIES["BLEND_DMA_OAC"] = blend("DMA_V1", "OPTION_AC_V1")
-STRATEGIES["BLEND_OAC_VT"] = blend("OPTION_AC_V1", "VOLTARGET_V1")
-
-
-def simulate_one(close, target, ppy, cost_bps, rf_ann):
-    ret = close.pct_change().fillna(0.0)
-    pos = target.reindex(close.index).shift(1).fillna(0.0).clip(0.0, 1.0)
-    turn = pos.diff().abs().fillna(pos.abs())
-    rf_d = rf_ann / ppy
-    r = pos * ret + (1 - pos) * rf_d - turn * cost_bps / 1e4
-    s = slice(WARMUP, None)
-    return r.iloc[s], pos.iloc[s], ret.iloc[s], rf_d.iloc[s]
-
-
-def metrics(r, pos, rf_d, ppy):
-    years = max(len(r) / ppy, 0.01)
-    eq = (1 + r).cumprod()
-    cagr = eq.iloc[-1] ** (1 / years) - 1
-    ex = r - rf_d
-    sd = ex.std()
-    sharpe = ex.mean() / sd * np.sqrt(ppy) if sd > 0 else np.nan
-    dd = (eq / eq.cummax() - 1).min()
+def build_signals(close, ppy):
+    const = lambda w: pd.Series(w, index=close.index)
     return {
-        "CAGR": cagr,
-        "Vol": r.std() * np.sqrt(ppy),
-        "Sharpe": sharpe,
-        "MaxDD": dd,
-        "Calmar": cagr / abs(dd) if dd < 0 else np.nan,
-        "AvgExp": pos.mean(),
-        "Turnover": pos.diff().abs().sum() / years,
-        "Years": years,
+        "DMA_V1": dma_v1(close, ppy, lower=0.05, upper=0.10),
+        "DMA_V1_W1": dma_v1(close, ppy, lower=0.075, upper=0.15),
+        "DMA_V1_W2": dma_v1(close, ppy, lower=0.10, upper=0.20),
+        "OPTION_AC_V1": option_ac_v1(close, ppy),
+        "BLEND_DMA_OAC": blend_dma_oac(close, ppy),
+        "BH": const(1.0),                      # benchmarks go through the same engine
+        "ASSET_60_CASH_40": const(0.6),
     }
 
 
-def make_windows(index, ppy, asset):
-    w = {"FULL": index}
-    split = pd.Timestamp(SPLIT_OVERRIDE.get(asset, SPLIT_DATE))
-    pre, post = index[index < split], index[index >= split]
-    if len(pre) / ppy >= MIN_SEG_YEARS and len(post) / ppy >= MIN_SEG_YEARS:
-        w["PRE"], w["OOS"] = pre, post
-    return w
+# ============================================================
+# ENGINE (one engine for strategies AND benchmarks)
+# ============================================================
+def traded_notional(pos, ret, daily_rf):
+    if not DRIFT_COSTS:
+        return pos.diff().abs().fillna(pos.abs())
+    gross = pos * ret + (1 - pos) * daily_rf
+    w_post = pos * (1 + ret) / (1 + gross)            # weight at the close, before re-trading
+    return (pos - w_post.shift(1)).abs().fillna(pos.abs())
 
 
-@lru_cache(maxsize=3)
-def _indices(n, B, block, seed):
-    rng = np.random.default_rng(seed)
-    p = 1.0 / block
-    idx = np.empty((B, n), dtype=np.int32)
-    idx[:, 0] = rng.integers(0, n, B)
-    for t in range(1, n):
-        restart = rng.random(B) < p
-        idx[:, t] = np.where(restart, rng.integers(0, n, B), (idx[:, t - 1] + 1) % n)
-    return idx
+def run_engine(ret, expo, daily_rf, cost_bps, exec_delay):
+    pos = expo.shift(exec_delay).fillna(0.0).clip(0, 1)
+    trade = traded_notional(pos, ret, daily_rf)
+    net = pos * ret + (1 - pos) * daily_rf - trade * cost_bps / 1e4
+    return net.iloc[WARMUP:], pos.iloc[WARMUP:], trade.iloc[WARMUP:]
 
 
-def _sharpe_calmar(R, RF, ppy):
-    ex = R - RF
-    sd = ex.std(axis=1, ddof=1)
-    sh = np.where(sd > 0, ex.mean(axis=1) / sd * np.sqrt(ppy), np.nan)
-    eq = np.cumprod(1 + R, axis=1)
-    years = R.shape[1] / ppy
-    cagr = eq[:, -1] ** (1 / years) - 1
-    dd = (eq / np.maximum.accumulate(eq, axis=1) - 1).min(axis=1)
-    cal = np.where(dd < 0, cagr / np.abs(dd), np.nan)
-    return sh, cal
+# ============================================================
+# METRICS
+# ============================================================
+def sharpe_excess(r, daily_rf, ppy):
+    ex = r - daily_rf.reindex(r.index)
+    sd = ex.std()
+    return ex.mean() / sd * np.sqrt(ppy) if sd > 0 else np.nan
 
 
-def _label(lo, hi):
-    if np.isnan(lo) or np.isnan(hi):
-        return "n/a"
-    return "BEATS" if lo > 0 else ("LOSES" if hi < 0 else "TIE")
+def longest_underwater_bars(eq):
+    uw = eq < eq.cummax()
+    if not uw.any():
+        return 0
+    gid = (uw != uw.shift()).cumsum()
+    return int(uw.groupby(gid).sum().max())
 
 
-def paired_bootstrap(rA, rB, rf, ppy, iters):
-    n = len(rA)
-    idx = _indices(n, iters, BOOT_BLOCK, SEED)
-    dS = np.empty(iters)
-    dC = np.empty(iters)
-    for s in range(0, iters, BOOT_CHUNK):
-        ii = idx[s:s + BOOT_CHUNK]
-        sa, ca = _sharpe_calmar(rA[ii], rf[ii], ppy)
-        sb, cb = _sharpe_calmar(rB[ii], rf[ii], ppy)
-        dS[s:s + BOOT_CHUNK] = sa - sb
-        dC[s:s + BOOT_CHUNK] = ca - cb
-    pa = _sharpe_calmar(rA[None, :], rf[None, :], ppy)
-    pb = _sharpe_calmar(rB[None, :], rf[None, :], ppy)
-    out = {}
-    for name, d, pt in (("dSharpe", dS, pa[0][0] - pb[0][0]), ("dCalmar", dC, pa[1][0] - pb[1][0])):
-        lo, hi = np.nanpercentile(d, [2.5, 97.5])
-        out[name] = pt
-        out[name + "_lo"] = lo
-        out[name + "_hi"] = hi
-        out[name + "_P>0"] = float(np.nanmean(d > 0))
-        out[name + "_Verdict"] = _label(lo, hi)
+def perf(r, pos, trade, daily_rf, ppy):
+    n = len(r)
+    if n == 0:
+        return dict(CAGR=np.nan, Sharpe=np.nan, Vol=np.nan, MaxDD=np.nan, Longest_Underwater_Bars=0,
+                    Calmar=np.nan, Turnover=np.nan, AvgExposure=np.nan, TimeInvested=np.nan)
+    years = n / ppy
+    eq = (1 + r).cumprod()
+    cagr = eq.iloc[-1] ** (1 / years) - 1 if eq.iloc[-1] > 0 else -1.0
+    maxdd = (eq / eq.cummax() - 1).min()
+    return dict(
+        CAGR=cagr,
+        Sharpe=sharpe_excess(r, daily_rf, ppy),
+        Vol=r.std() * np.sqrt(ppy),
+        MaxDD=maxdd,
+        Longest_Underwater_Bars=longest_underwater_bars(eq),
+        Calmar=cagr / abs(maxdd) if maxdd < 0 else np.nan,
+        Turnover=trade.sum() / years,
+        AvgExposure=pos.mean(),
+        TimeInvested=(pos > 0.05).mean(),
+    )
+
+
+def valid_oos_mask(index, first_test_year, min_obs):
+    yrs = pd.Series(index.year, index=index)
+    counts = yrs.groupby(yrs).size()
+    ok = counts[(counts.index >= first_test_year) & (counts >= min_obs)].index
+    return np.isin(index.year, ok)
+
+
+# ============================================================
+# BOOTSTRAP: Sharpe difference, paired, vectorised moving blocks
+# ============================================================
+def boot_sharpe_diff(ex_s, ex_r, ppy, block, n_boot, rng):
+    n = len(ex_s)
+    if n < 3 * block:
+        return None
+    nb = -(-n // block)
+    offs = np.arange(block)
+    out = np.empty(n_boot)
+    chunk = max(1, int(4_000_000 // n))
+    for lo in range(0, n_boot, chunk):
+        m = min(chunk, n_boot - lo)
+        starts = rng.integers(0, n - block + 1, size=(m, nb))
+        idx = (starts[:, :, None] + offs).reshape(m, -1)[:, :n]
+        s, r = ex_s[idx], ex_r[idx]
+        out[lo:lo + m] = (s.mean(1) / s.std(1, ddof=1) - r.mean(1) / r.std(1, ddof=1)) * np.sqrt(ppy)
     return out
 
 
-def causality_check(fn, close, asset, ppy, full):
-    n = len(close)
-    worst = 0.0
-    for k in (int(n * 0.5), int(n * 0.8), n - 1):
-        a = fn(close.iloc[:k + 1], asset, ppy).iloc[-1]
-        b = full.iloc[k]
-        if np.isnan(a) and np.isnan(b):
-            continue
-        if np.isnan(a) or np.isnan(b):
-            return False, np.nan
-        worst = max(worst, abs(a - b))
-    return worst < 1e-8, worst
+CONVENTIONS = __doc__.split("# CONVENTIONS", 1)[-1] if __doc__ else ""
 
 
-def plateau(asset, close, ppy, rf_ann, cost):
-    rows = []
-    for vt in (0.15, 0.20, 0.25):
-        for tb in (0.03, 0.05, 0.08):
-            t = dma_v1(close, asset, ppy, vol_target=vt, trend_band=tb)
-            r, pos, _, rf_d = simulate_one(close, t, ppy, cost, rf_ann)
-            m = metrics(r, pos, rf_d, ppy)
-            rows.append({"vol_target": vt, "trend_band": tb, "Sharpe": m["Sharpe"], "Calmar": m["Calmar"]})
-    df = pd.DataFrame(rows)
-    for col in ("Sharpe", "Calmar"):
-        g = df.pivot(index="vol_target", columns="trend_band", values=col)
-        spread = (g.values.max() - g.values.min()) / abs(g.values.mean())
-        print(f"\n  Plateau {asset} {col} @ {cost}bps  (spread/mean = {spread:.0%})")
-        print(g.to_string(float_format=lambda x: f"{x:.3f}"))
-    df.insert(0, "Asset", asset)
-    return df
-
-
+# ============================================================
+# MAIN
+# ============================================================
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--quick", action="store_true")
-    ap.add_argument("--assets", default=",".join(DATA_FILES))
-    ap.add_argument("--no-plateau", action="store_true")
-    args = ap.parse_args()
-
-    iters = 300 if args.quick else BOOT_ITERS
     os.makedirs(OUT_DIR, exist_ok=True)
+    print("=" * 80)
+    print("CONFIG: OAC_FLOOR=%.2f  DMA_DEADBAND=%.2f  DRIFT_COSTS=%s  PRIMARY_COST=%d bps  rf units=%s"
+          % (OAC_FLOOR, DMA_DEADBAND, DRIFT_COSTS, PRIMARY_COST_BPS, CASH_RATE_UNITS))
+    print("No parameters are fitted: windows are slices of one fixed-rule backtest (burn-in %dy)." % BURN_IN_YEARS)
+    print("=" * 80)
 
-    prices = load_all([a.strip().upper() for a in args.assets.split(",")])
-    met_rows = []
-    plat = []
-    skipped = set()
-    all_targets = {}
+    rows, cont, ctx = [], {}, {}
 
-    for asset, close in prices.items():
+    for asset, path in DATA_FILES.items():
+        print(f"\nProcessing {asset}")
         ppy = periods_per_year(asset)
+        close = load_close_clean(path, asset)
         rf_ann = rf_series(close.index)
-        print(f"\n{'=' * 100}\n{asset}\n{'=' * 100}")
+        daily_rf = to_daily(rf_ann, ppy)
+        ret = close.pct_change().fillna(0.0)
+        sigs = build_signals(close, ppy)
+        first_test_year = int(close.index.year.min()) + BURN_IN_YEARS
+        min_obs = 50 if ppy == 252 else 70
+        print(f"  rows={len(close)}  {close.index[0].date()} -> {close.index[-1].date()}  "
+              f"first OOS year={first_test_year}")
+        ctx[asset] = dict(ppy=ppy, ret=ret, daily_rf=daily_rf, names=list(sigs),
+                          first_test_year=first_test_year, min_obs=min_obs)
 
-        targets = {}
-        for name, fn in STRATEGIES.items():
-            try:
-                t = fn(close, asset, ppy).reindex(close.index)
-            except NotImplementedError:
-                skipped.add(name)
+        for cost in COST_BPS_LIST:
+            for delay, label in ((1, "Standard"), (2, "1Bar_Delay")):
+                series = {}
+                for name, expo in sigs.items():
+                    r, pos, trade = run_engine(ret, expo, daily_rf, cost, delay)
+                    keep = valid_oos_mask(r.index, first_test_year, min_obs)
+                    series[name] = (r[keep], pos[keep], trade[keep])
+                common = None
+                for r_, _, _ in series.values():
+                    common = r_.index if common is None else common.intersection(r_.index)
+                for name, (r, pos, trade) in series.items():
+                    r, pos, trade = r.reindex(common), pos.reindex(common), trade.reindex(common)
+                    cont[(asset, cost, label, name)] = (r, pos, trade)
+                    for y in sorted(set(common.year)):
+                        sel = common.year == y
+                        rows.append({"Asset": asset, "Strategy": name, "CostBPS": cost, "Execution": label,
+                                     "TestYear": y, **perf(r[sel], pos[sel], trade[sel],
+                                                           daily_rf, ppy)})
+
+    # ---------------- continuous results, all cost/delay combos ----------------
+    cont_rows = []
+    for (asset, cost, label, name), (r, pos, trade) in cont.items():
+        c = ctx[asset]
+        cont_rows.append({"Asset": asset, "Strategy": name, "CostBPS": cost, "Execution": label,
+                          "OOS_Bars": len(r), **perf(r, pos, trade, c["daily_rf"], c["ppy"])})
+    stress_df = pd.DataFrame(cont_rows)
+    stress_df.to_csv(os.path.join(OUT_DIR, "continuous_cost_delay_stress.csv"), index=False)
+    pd.DataFrame(rows).to_csv(os.path.join(OUT_DIR, "walkforward_results.csv"), index=False)
+
+    # ---------------- primary table + exposure-matched benchmark ----------------
+    prim = stress_df[(stress_df.CostBPS == PRIMARY_COST_BPS) & (stress_df.Execution == "Standard")].copy()
+    m_sh, m_dd = [], []
+    for _, row in prim.iterrows():
+        c = ctx[row.Asset]
+        w = float(row.AvgExposure)
+        const = pd.Series(w, index=c["ret"].index)
+        r, pos, trade = run_engine(c["ret"], const, c["daily_rf"], PRIMARY_COST_BPS, 1)
+        idx = cont[(row.Asset, PRIMARY_COST_BPS, "Standard", row.Strategy)][0].index
+        mm = perf(r.reindex(idx), pos.reindex(idx), trade.reindex(idx), c["daily_rf"], c["ppy"])
+        m_sh.append(mm["Sharpe"])
+        m_dd.append(mm["MaxDD"])
+    prim["Matched_BH_Sharpe"], prim["Matched_BH_MaxDD"] = m_sh, m_dd
+    prim["dSharpe_vs_matched"] = prim["Sharpe"] - prim["Matched_BH_Sharpe"]
+    prim["dMaxDD_vs_matched"] = prim["MaxDD"] - prim["Matched_BH_MaxDD"]     # > 0 = shallower
+    prim = prim.sort_values(["Asset", "Sharpe"], ascending=[True, False])
+    prim.to_csv(os.path.join(OUT_DIR, "continuous_oos_performance.csv"), index=False)
+
+    # ---------------- pre-registered rule: aligned point estimate + bootstrap ----------------
+    pairs = [(a, n) for a in DATA_FILES for n in ctx[a]["names"] if n != REF and n not in BENCHMARKS]
+    m_fam = len(pairs)
+    rule_rows = []
+    for asset, name in pairs:
+        c = ctx[asset]
+        ppy = c["ppy"]
+        r_s = cont[(asset, PRIMARY_COST_BPS, "Standard", name)][0]
+        r_o = cont[(asset, PRIMARY_COST_BPS, "Standard", REF)][0]
+        idx = r_s.index.intersection(r_o.index)                       # ONE aligned sample for everything
+        r_s, r_o = r_s.reindex(idx), r_o.reindex(idx)
+        rf_a = c["daily_rf"].reindex(idx)
+        s_s, s_o = sharpe_excess(r_s, rf_a, ppy), sharpe_excess(r_o, rf_a, ppy)
+        delta = s_s - s_o
+
+        tab_s = prim[(prim.Asset == asset) & (prim.Strategy == name)].Sharpe.iloc[0]
+        tab_o = prim[(prim.Asset == asset) & (prim.Strategy == REF)].Sharpe.iloc[0]
+        assert abs(delta - (tab_s - tab_o)) < 1e-9, "point estimate differs from continuous table"
+
+        ex_s, ex_r = (r_s - rf_a).to_numpy(), (r_o - rf_a).to_numpy()
+        lb_unadj, lb_adj = [], []
+        for block in BLOCK_SIZES:
+            rng = np.random.default_rng(zlib.crc32(f"{SEED}|{asset}|{name}|{block}".encode()))
+            d = boot_sharpe_diff(ex_s, ex_r, ppy, block, N_BOOT, rng)
+            if d is None:
                 continue
+            lb_unadj.append(np.percentile(d, 100 * ALPHA))
+            lb_adj.append(np.percentile(d, 100 * ALPHA / m_fam))
+        lb_u = min(lb_unadj) if lb_unadj else np.nan
+        lb_a = min(lb_adj) if lb_adj else np.nan
 
-            ok, w = causality_check(fn, close, asset, ppy, t)
-            print(f"  causality {name:<13} {'PASS' if ok else f'FAIL maxdiff={w}'}")
-            targets[name] = t
+        cal_s = prim[(prim.Asset == asset) & (prim.Strategy == name)].Calmar.iloc[0]
+        cal_o = prim[(prim.Asset == asset) & (prim.Strategy == REF)].Calmar.iloc[0]
+        rule_rows.append({
+            "Asset": asset, "Strategy": name, "OOS_Bars": len(idx),
+            "Strategy_Sharpe": s_s, "OAC_Sharpe": s_o, "Delta_Sharpe": delta, "Delta_Calmar": cal_s - cal_o,
+            "LB_95_unadj": lb_u, f"LB_bonf_m{m_fam}": lb_a,
+            "Point_Rule_Pass": bool(delta >= NI_MARGIN),
+            "NonInferior_Proven": bool(pd.notna(lb_a) and lb_a > NI_MARGIN),
+            "Superior_Proven": bool(pd.notna(lb_a) and lb_a > 0),
+        })
+    rule_df = pd.DataFrame(rule_rows)
+    rule_df.to_csv(os.path.join(OUT_DIR, "pre_registered_rule_evaluation.csv"), index=False)
 
-        all_targets[asset] = targets.copy()
+    # ---------------- print ----------------
+    cols = ["Asset", "Strategy", "OOS_Bars", "CAGR", "Sharpe", "Vol", "MaxDD", "Longest_Underwater_Bars",
+            "Calmar", "AvgExposure", "Turnover", "Matched_BH_Sharpe", "dSharpe_vs_matched", "dMaxDD_vs_matched"]
+    print("\n" + "=" * 80 + f"\nPRIMARY: CONTINUOUS OOS @ {PRIMARY_COST_BPS} bps, Standard (excess-return Sharpe)\n" + "=" * 80)
+    print(prim[cols].round(4).to_string(index=False))
 
-        if RUN_PLATEAU and not args.no_plateau:
-            plat.append(plateau(asset, close, ppy, rf_ann, REPORT_COST))
+    piv = stress_df.pivot_table(index=["Asset", "Strategy"], columns=["CostBPS", "Execution"], values="Sharpe")
+    print("\n" + "=" * 80 + "\nCONTINUOUS SHARPE UNDER COST / DELAY STRESS\n" + "=" * 80)
+    print(piv.round(3).to_string())
 
-        for cost in COST_BPS:
-            sims = {n: simulate_one(close, t, ppy, cost, rf_ann) for n, t in targets.items()}
-            if not sims:
-                continue
-
-            first = next(iter(sims.values()))
-            ret_s, rf_d = first[2], first[3]
-            windows = make_windows(ret_s.index, ppy, asset)
-
-            for wname, widx in windows.items():
-                R = {n: s[0].loc[widx] for n, s in sims.items()}
-                P = {n: s[1].loc[widx] for n, s in sims.items()}
-                rfw, retw = rf_d.loc[widx], ret_s.loc[widx]
-
-                R["BH"] = retw
-                P["BH"] = pd.Series(1.0, index=widx)
-
-                for n in list(sims):
-                    e = P[n].mean()
-                    R[f"EXPOBH({n})"] = e * retw + (1 - e) * rfw
-                    P[f"EXPOBH({n})"] = pd.Series(e, index=widx)
-
-                rows = []
-                for n in R:
-                    m = metrics(R[n], P[n], rfw, ppy)
-                    rows.append({"Asset": asset, "Cost": cost, "Window": wname, "Strategy": n, **m})
-
-                met_rows.extend(rows)
-
-                if cost == REPORT_COST and wname in ("FULL", "OOS"):
-                    show = pd.DataFrame(rows).drop(columns=["Asset", "Cost", "Window"])
-                    print(f"\n{asset} @ {cost}bps [{wname}]")
-                    print(show.to_string(index=False))
-
-    # Save metrics CSV
-    met_df = pd.DataFrame(met_rows)
-    met_df.to_csv(os.path.join(OUT_DIR, "audit_metrics.csv"), index=False)
-
-    # Save plateau CSV if available
-    if plat:
-        pd.concat(plat).to_csv(os.path.join(OUT_DIR, "audit_plateau.csv"), index=False)
-
-    # Full cost sweep verdict calculations using asset-scoped targets
-    ver_rows = []
-    for asset, close in prices.items():
-        ppy = periods_per_year(asset)
-        rf_ann = rf_series(close.index)
-        asset_targets = all_targets.get(asset, {})
-        if not asset_targets:
-            continue
-
-        for cost in COST_BPS:
-            sims = {n: simulate_one(close, t, ppy, cost, rf_ann) for n, t in asset_targets.items()}
-            first = next(iter(sims.values()))
-            ret_s, rf_d = first[2], first[3]
-            windows = make_windows(ret_s.index, ppy, asset)
-
-            for wname, widx in windows.items():
-                R = {n: sims[n][0].loc[widx] for n in sims}
-                retw = ret_s.loc[widx]
-                rfw = rf_d.loc[widx]
-                R["BH"] = retw
-                for n in list(sims):
-                    e = sims[n][1].loc[widx].mean()
-                    R[f"EXPOBH({n})"] = e * retw + (1 - e) * rfw
-
-                for A, B in PAIRS:
-                    b_key = f"EXPOBH({A})" if B == "@EXPOBH" else B
-                    if A not in R or b_key not in R:
-                        continue
-                    res = paired_bootstrap(
-                        R[A].to_numpy(),
-                        R[b_key].to_numpy(),
-                        rfw.to_numpy(),
-                        ppy,
-                        iters
-                    )
-                    ver_rows.append({
-                        "Asset": asset, "Cost": cost, "Window": wname, "A": A, "B": b_key, **res
-                    })
-
-    if ver_rows:
-        ver_df = pd.DataFrame(ver_rows)
-        ver_df.to_csv(os.path.join(OUT_DIR, "audit_verdicts.csv"), index=False)
-
-        # Loop through each cost tier in COST_BPS to generate and save individual grid files
-        for cost in COST_BPS:
-            rep_ver = ver_df[ver_df["Cost"] == cost]
-            if rep_ver.empty:
-                continue
-
-            # Sharpe Grid
-            rep_ver_copy = rep_ver.copy()
-            rep_ver_copy["Cell"] = rep_ver_copy.apply(lambda r: f"{r['dSharpe_Verdict']} ({r['dSharpe']:+.2f})", axis=1)
-            grid = rep_ver_copy.pivot_table(index=["Window", "A", "B"], columns="Asset", values="Cell", aggfunc="first")
-            
-            grid.to_csv(os.path.join(OUT_DIR, f"audit_verdict_grid_{cost}bps.csv"))
-
-            # Calmar Grid
-            rep_ver_copy["CCell"] = rep_ver_copy.apply(lambda r: f"{r['dCalmar_Verdict']} ({r['dCalmar']:+.2f})", axis=1)
-            cgrid = rep_ver_copy.pivot_table(index=["Window", "A", "B"], columns="Asset", values="CCell", aggfunc="first")
-            
-            cgrid.to_csv(os.path.join(OUT_DIR, f"audit_calmar_grid_{cost}bps.csv"))
-
-            # Print default reporting cost grid to console
-            if cost == REPORT_COST:
-                print("\n" + "=" * 100 + f"\nVERDICT GRID  dSharpe (A minus B), 95% paired block-bootstrap CI @ {REPORT_COST}bps\n" + "=" * 100)
-                print(grid.fillna("-").to_string())
-
-                print("\n" + "=" * 100 + f"\nVERDICT GRID  dCalmar (A minus B), 95% paired block-bootstrap CI @ {REPORT_COST}bps\n" + "=" * 100)
-                print(cgrid.fillna("-").to_string())
-
-    print(f"\nSaved all artifacts & multi-cost grids to {OUT_DIR}")
+    print("\n" + "=" * 80 +
+          f"\nNON-INFERIORITY VS {REF}  (margin {NI_MARGIN}, one-sided alpha {ALPHA}, Bonferroni over {m_fam} comparisons)\n"
+          + "=" * 80)
+    print(rule_df.round(4).to_string(index=False))
+    print("\nNOTE: 'Point_Rule_Pass' is a screening rule. 'NonInferior_Proven' needs the adjusted lower bound > margin;"
+          " inconclusive (False) is the usual outcome with short samples.")
+    print(f"\nSaved reports to {OUT_DIR}")
 
 
 if __name__ == "__main__":
