@@ -1,0 +1,52 @@
+{
+  "status": "TEMPLATE_ONLY_NOT_FROZEN",
+  "generated_at": "2026-10-23T22:35:55.215428+00:00",
+  "assets_included": [
+    "SPX",
+    "NDX",
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "files": [
+    {
+      "asset": "SPX",
+      "source_file": "data\\raw_spx.csv",
+      "expected_sha256": "536b3aebc898716651b23b883fab499a3b2ab079ccf765b6865cdf939c6ead05",
+      "size_bytes": 2246651,
+      "available": true
+    },
+    {
+      "asset": "NDX",
+      "source_file": "data\\raw_ndx.csv",
+      "expected_sha256": "84a26c0b46daa1a4e6903382b910d6d4fbf69645f4b6ce958b2c52636b32e3f7",
+      "size_bytes": 936872,
+      "available": true
+    },
+    {
+      "asset": "BTC",
+      "source_file": "data\\raw_btc.csv",
+      "expected_sha256": "3e570f32e1d07c4764a2725d360784b96931aceeced4541f96920cb04536d1b9",
+      "size_bytes": 374495,
+      "available": true
+    },
+    {
+      "asset": "ETH",
+      "source_file": "data\\raw_eth.csv",
+      "expected_sha256": "cd5f785acb9bffaeaf3e35a588848281cec19c0ea51bdc92bd69892a745cd650",
+      "size_bytes": 306786,
+      "available": true
+    },
+    {
+      "asset": "SOL",
+      "source_file": "data\\raw_sol.csv",
+      "expected_sha256": "5a48339c5ad2495821b50f5f31d7e3cb5e21c8218959e85e4b31837bc129d9f2",
+      "size_bytes": 228834,
+      "available": true
+    }
+  ],
+  "expected_storage_location": "data/frozen_snapshot/",
+  "storage_location_exists": false,
+  "production_snapshot_created": false,
+  "note": "Hashes identify currently available raw files only. They are preparation values, not approved freeze-vintage hashes. Recompute after source/vintage approval and before any authorized freeze."
+}

@@ -1,0 +1,43 @@
+{
+  "amendment_id": "IMPLEMENTATION_BINDING_AMENDMENT_001",
+  "status": "OWNER_APPROVED",
+  "decision": "The certified OPTION_AC_V1 implementation lineage uses a 0.10 exposure floor, selected on provenance and not performance.",
+  "supersedes": {
+    "artifact": "reports/ws5/candidates.lock.json",
+    "sha256": "4b18556c6b85637dda92dd032e55a2bbfa4852658f0c448473bf58e8cbfb6eed"
+  },
+  "bound_implementation": {
+    "path": "models/option_ac_v1.py",
+    "sha256": "8453a1d2da028f9c9e8b24e0f8ed98019d2b4c62690991f8595ddcca626865e0",
+    "floor_name": "BEAR_FLOOR",
+    "floor_value": 0.1
+  },
+  "known_unadopted_source_divergence": {
+    "path": "models/option_ac_v1.py (committed source at 2be3187f4da27a8941d89771d77f30e1cf2dc91e)",
+    "sha256": "0e2a1d4d297bfa307e40f1956a7385be8d3b3305c7cae33847d018c3d7dde71d",
+    "floor_name": "BEAR_FLOOR",
+    "floor_value": 0.25,
+    "disposition": "Known source divergence; not adopted as the certified production implementation."
+  },
+  "trial_accounting": {
+    "floor_0_25_evaluated": false,
+    "n_change": false,
+    "basis": "Registry, reconciliation documents, and recorded results were searched; no evaluated OPTION_AC configuration using floor 0.25 was found."
+  },
+  "harness_binding": {
+    "current_path": "backtests/ws5_harness.py",
+    "current_sha256": "253431626e4588bf0cef9139a480d52965aadab66ef44aa4dc2e0d986fc9301c",
+    "recorded_sha256": "6f47a6d14fddfbc6f31331c7b3df2592b292cf7cd21a39390b3086ef53af75dc",
+    "recorded_commit": "0eae8a23ce9900cd536614fa65e9e13629d52aef",
+    "classification_complete": true,
+    "contains_logic_changes": false,
+    "hunk_classifications": [
+      "Sigma parameter plumbing: sigma_horizon 60 to owner-approved 20.",
+      "Holdout guard and logging: pre-read date checks, selection cutoff validation, and panel boundary rejection.",
+      "Integrity binding: amendment verification and production implementation hash/floor guard.",
+      "Owner-approved panel scope: reserve the existing 2025 crypto episode as holdout-only with no replacement.",
+      "Other: documentation clarifies the already-existing baseline call; no candidate exposure, episode detection, scoring, or performance-gate calculations changed."
+    ]
+  },
+  "model_logic_changed": false
+}

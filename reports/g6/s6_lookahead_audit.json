@@ -1,0 +1,2045 @@
+{
+  "status": "PASS",
+  "method": "20 seeded random truncation points per locked baseline/candidate; exact float equality",
+  "candidate_count": 15,
+  "total_locked_entries": 16,
+  "candidate_lock_hash": "4b18556c6b85637dda92dd032e55a2bbfa4852658f0c448473bf58e8cbfb6eed",
+  "comparisons_required": 20,
+  "comparisons_performed": 320,
+  "exact_matches": 320,
+  "results": {
+    "C0": {
+      "comparisons": 20,
+      "exact_matches": 20,
+      "status": "PASS",
+      "details": [
+        {
+          "index": 1451,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 962,
+          "exact_match": true,
+          "full_signal": 0.8394660765554449,
+          "truncated_signal": 0.8394660765554449
+        },
+        {
+          "index": 1198,
+          "exact_match": true,
+          "full_signal": 0.9250170052327578,
+          "truncated_signal": 0.9250170052327578
+        },
+        {
+          "index": 1552,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2127,
+          "exact_match": true,
+          "full_signal": 1.0,
+          "truncated_signal": 1.0
+        },
+        {
+          "index": 2295,
+          "exact_match": true,
+          "full_signal": 0.8306456199292279,
+          "truncated_signal": 0.8306456199292279
+        },
+        {
+          "index": 2022,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 964,
+          "exact_match": true,
+          "full_signal": 0.8582604990011077,
+          "truncated_signal": 0.8582604990011077
+        },
+        {
+          "index": 2248,
+          "exact_match": true,
+          "full_signal": 0.8286900283091401,
+          "truncated_signal": 0.8286900283091401
+        },
+        {
+          "index": 2280,
+          "exact_match": true,
+          "full_signal": 0.8895984175847325,
+          "truncated_signal": 0.8895984175847325
+        },
+        {
+          "index": 2320,
+          "exact_match": true,
+          "full_signal": 0.8625861464207282,
+          "truncated_signal": 0.8625861464207282
+        },
+        {
+          "index": 849,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 755,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 657,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1436,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2092,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1027,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2273,
+          "exact_match": true,
+          "full_signal": 0.882846231042018,
+          "truncated_signal": 0.882846231042018
+        },
+        {
+          "index": 1865,
+          "exact_match": true,
+          "full_signal": 0.8712460936269074,
+          "truncated_signal": 0.8712460936269074
+        },
+        {
+          "index": 679,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        }
+      ]
+    },
+    "C1_100": {
+      "comparisons": 20,
+      "exact_matches": 20,
+      "status": "PASS",
+      "details": [
+        {
+          "index": 1406,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 894,
+          "exact_match": true,
+          "full_signal": 0.8304272675275958,
+          "truncated_signal": 0.8304272675275958
+        },
+        {
+          "index": 1141,
+          "exact_match": true,
+          "full_signal": 0.7288111635356862,
+          "truncated_signal": 0.7288111635356862
+        },
+        {
+          "index": 1512,
+          "exact_match": true,
+          "full_signal": 0.8805852459470358,
+          "truncated_signal": 0.8805852459470358
+        },
+        {
+          "index": 2114,
+          "exact_match": true,
+          "full_signal": 1.0,
+          "truncated_signal": 1.0
+        },
+        {
+          "index": 2290,
+          "exact_match": true,
+          "full_signal": 0.8141149479103735,
+          "truncated_signal": 0.8141149479103735
+        },
+        {
+          "index": 2004,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 896,
+          "exact_match": true,
+          "full_signal": 0.8013399386661282,
+          "truncated_signal": 0.8013399386661282
+        },
+        {
+          "index": 2241,
+          "exact_match": true,
+          "full_signal": 0.7866452812998039,
+          "truncated_signal": 0.7866452812998039
+        },
+        {
+          "index": 2274,
+          "exact_match": true,
+          "full_signal": 0.8812280564158905,
+          "truncated_signal": 0.8812280564158905
+        },
+        {
+          "index": 2317,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 776,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 678,
+          "exact_match": true,
+          "full_signal": 0.8612508316644335,
+          "truncated_signal": 0.8612508316644335
+        },
+        {
+          "index": 575,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1390,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2077,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 963,
+          "exact_match": true,
+          "full_signal": 0.8391288286372897,
+          "truncated_signal": 0.8391288286372897
+        },
+        {
+          "index": 2267,
+          "exact_match": true,
+          "full_signal": 0.8840559113930644,
+          "truncated_signal": 0.8840559113930644
+        },
+        {
+          "index": 1840,
+          "exact_match": true,
+          "full_signal": 0.8072916950328344,
+          "truncated_signal": 0.8072916950328344
+        },
+        {
+          "index": 598,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        }
+      ]
+    },
+    "C1_100+C5": {
+      "comparisons": 20,
+      "exact_matches": 20,
+      "status": "PASS",
+      "details": [
+        {
+          "index": 1406,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 894,
+          "exact_match": true,
+          "full_signal": 0.8304272675275958,
+          "truncated_signal": 0.8304272675275958
+        },
+        {
+          "index": 1141,
+          "exact_match": true,
+          "full_signal": 0.7288111635356862,
+          "truncated_signal": 0.7288111635356862
+        },
+        {
+          "index": 1512,
+          "exact_match": true,
+          "full_signal": 0.8805852459470358,
+          "truncated_signal": 0.8805852459470358
+        },
+        {
+          "index": 2114,
+          "exact_match": true,
+          "full_signal": 1.0,
+          "truncated_signal": 1.0
+        },
+        {
+          "index": 2290,
+          "exact_match": true,
+          "full_signal": 0.8141149479103735,
+          "truncated_signal": 0.8141149479103735
+        },
+        {
+          "index": 2004,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 896,
+          "exact_match": true,
+          "full_signal": 0.8013399386661282,
+          "truncated_signal": 0.8013399386661282
+        },
+        {
+          "index": 2241,
+          "exact_match": true,
+          "full_signal": 0.7866452812998039,
+          "truncated_signal": 0.7866452812998039
+        },
+        {
+          "index": 2274,
+          "exact_match": true,
+          "full_signal": 0.8812280564158905,
+          "truncated_signal": 0.8812280564158905
+        },
+        {
+          "index": 2317,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 776,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 678,
+          "exact_match": true,
+          "full_signal": 0.8612508316644335,
+          "truncated_signal": 0.8612508316644335
+        },
+        {
+          "index": 575,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1390,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2077,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 963,
+          "exact_match": true,
+          "full_signal": 0.8391288286372897,
+          "truncated_signal": 0.8391288286372897
+        },
+        {
+          "index": 2267,
+          "exact_match": true,
+          "full_signal": 0.8840559113930644,
+          "truncated_signal": 0.8840559113930644
+        },
+        {
+          "index": 1840,
+          "exact_match": true,
+          "full_signal": 0.8072916950328344,
+          "truncated_signal": 0.8072916950328344
+        },
+        {
+          "index": 598,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        }
+      ]
+    },
+    "C1_150": {
+      "comparisons": 20,
+      "exact_matches": 20,
+      "status": "PASS",
+      "details": [
+        {
+          "index": 1406,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 894,
+          "exact_match": true,
+          "full_signal": 0.8304272675275958,
+          "truncated_signal": 0.8304272675275958
+        },
+        {
+          "index": 1141,
+          "exact_match": true,
+          "full_signal": 0.7288111635356862,
+          "truncated_signal": 0.7288111635356862
+        },
+        {
+          "index": 1512,
+          "exact_match": true,
+          "full_signal": 0.8805852459470358,
+          "truncated_signal": 0.8805852459470358
+        },
+        {
+          "index": 2114,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2290,
+          "exact_match": true,
+          "full_signal": 0.8141149479103735,
+          "truncated_signal": 0.8141149479103735
+        },
+        {
+          "index": 2004,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 896,
+          "exact_match": true,
+          "full_signal": 0.8013399386661282,
+          "truncated_signal": 0.8013399386661282
+        },
+        {
+          "index": 2241,
+          "exact_match": true,
+          "full_signal": 0.7866452812998039,
+          "truncated_signal": 0.7866452812998039
+        },
+        {
+          "index": 2274,
+          "exact_match": true,
+          "full_signal": 0.8812280564158905,
+          "truncated_signal": 0.8812280564158905
+        },
+        {
+          "index": 2317,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 776,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 678,
+          "exact_match": true,
+          "full_signal": 0.8612508316644335,
+          "truncated_signal": 0.8612508316644335
+        },
+        {
+          "index": 575,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1390,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2077,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 963,
+          "exact_match": true,
+          "full_signal": 0.8391288286372897,
+          "truncated_signal": 0.8391288286372897
+        },
+        {
+          "index": 2267,
+          "exact_match": true,
+          "full_signal": 0.8840559113930644,
+          "truncated_signal": 0.8840559113930644
+        },
+        {
+          "index": 1840,
+          "exact_match": true,
+          "full_signal": 0.8072916950328344,
+          "truncated_signal": 0.8072916950328344
+        },
+        {
+          "index": 598,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        }
+      ]
+    },
+    "C1_150+C5": {
+      "comparisons": 20,
+      "exact_matches": 20,
+      "status": "PASS",
+      "details": [
+        {
+          "index": 1406,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 894,
+          "exact_match": true,
+          "full_signal": 0.8304272675275958,
+          "truncated_signal": 0.8304272675275958
+        },
+        {
+          "index": 1141,
+          "exact_match": true,
+          "full_signal": 0.7288111635356862,
+          "truncated_signal": 0.7288111635356862
+        },
+        {
+          "index": 1512,
+          "exact_match": true,
+          "full_signal": 0.8805852459470358,
+          "truncated_signal": 0.8805852459470358
+        },
+        {
+          "index": 2114,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2290,
+          "exact_match": true,
+          "full_signal": 0.8141149479103735,
+          "truncated_signal": 0.8141149479103735
+        },
+        {
+          "index": 2004,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 896,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2241,
+          "exact_match": true,
+          "full_signal": 0.7866452812998039,
+          "truncated_signal": 0.7866452812998039
+        },
+        {
+          "index": 2274,
+          "exact_match": true,
+          "full_signal": 0.8812280564158905,
+          "truncated_signal": 0.8812280564158905
+        },
+        {
+          "index": 2317,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 776,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 678,
+          "exact_match": true,
+          "full_signal": 0.8612508316644335,
+          "truncated_signal": 0.8612508316644335
+        },
+        {
+          "index": 575,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1390,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2077,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 963,
+          "exact_match": true,
+          "full_signal": 0.8391288286372897,
+          "truncated_signal": 0.8391288286372897
+        },
+        {
+          "index": 2267,
+          "exact_match": true,
+          "full_signal": 0.8840559113930644,
+          "truncated_signal": 0.8840559113930644
+        },
+        {
+          "index": 1840,
+          "exact_match": true,
+          "full_signal": 0.8072916950328344,
+          "truncated_signal": 0.8072916950328344
+        },
+        {
+          "index": 598,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        }
+      ]
+    },
+    "C2_k2": {
+      "comparisons": 20,
+      "exact_matches": 20,
+      "status": "PASS",
+      "details": [
+        {
+          "index": 1406,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 894,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1141,
+          "exact_match": true,
+          "full_signal": 0.7288111635356862,
+          "truncated_signal": 0.7288111635356862
+        },
+        {
+          "index": 1512,
+          "exact_match": true,
+          "full_signal": 0.8805852459470358,
+          "truncated_signal": 0.8805852459470358
+        },
+        {
+          "index": 2114,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2290,
+          "exact_match": true,
+          "full_signal": 0.8141149479103735,
+          "truncated_signal": 0.8141149479103735
+        },
+        {
+          "index": 2004,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 896,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2241,
+          "exact_match": true,
+          "full_signal": 0.7866452812998039,
+          "truncated_signal": 0.7866452812998039
+        },
+        {
+          "index": 2274,
+          "exact_match": true,
+          "full_signal": 0.8812280564158905,
+          "truncated_signal": 0.8812280564158905
+        },
+        {
+          "index": 2317,
+          "exact_match": true,
+          "full_signal": 0.8874093291156167,
+          "truncated_signal": 0.8874093291156167
+        },
+        {
+          "index": 776,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 678,
+          "exact_match": true,
+          "full_signal": 0.8612508316644335,
+          "truncated_signal": 0.8612508316644335
+        },
+        {
+          "index": 575,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1390,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2077,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 963,
+          "exact_match": true,
+          "full_signal": 0.8391288286372897,
+          "truncated_signal": 0.8391288286372897
+        },
+        {
+          "index": 2267,
+          "exact_match": true,
+          "full_signal": 0.8840559113930644,
+          "truncated_signal": 0.8840559113930644
+        },
+        {
+          "index": 1840,
+          "exact_match": true,
+          "full_signal": 0.8072916950328344,
+          "truncated_signal": 0.8072916950328344
+        },
+        {
+          "index": 598,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        }
+      ]
+    },
+    "C2_k2+C5": {
+      "comparisons": 20,
+      "exact_matches": 20,
+      "status": "PASS",
+      "details": [
+        {
+          "index": 1406,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 894,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1141,
+          "exact_match": true,
+          "full_signal": 0.7288111635356862,
+          "truncated_signal": 0.7288111635356862
+        },
+        {
+          "index": 1512,
+          "exact_match": true,
+          "full_signal": 0.8805852459470358,
+          "truncated_signal": 0.8805852459470358
+        },
+        {
+          "index": 2114,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2290,
+          "exact_match": true,
+          "full_signal": 0.8141149479103735,
+          "truncated_signal": 0.8141149479103735
+        },
+        {
+          "index": 2004,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 896,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2241,
+          "exact_match": true,
+          "full_signal": 0.7866452812998039,
+          "truncated_signal": 0.7866452812998039
+        },
+        {
+          "index": 2274,
+          "exact_match": true,
+          "full_signal": 0.8812280564158905,
+          "truncated_signal": 0.8812280564158905
+        },
+        {
+          "index": 2317,
+          "exact_match": true,
+          "full_signal": 0.8874093291156167,
+          "truncated_signal": 0.8874093291156167
+        },
+        {
+          "index": 776,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 678,
+          "exact_match": true,
+          "full_signal": 0.8612508316644335,
+          "truncated_signal": 0.8612508316644335
+        },
+        {
+          "index": 575,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1390,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2077,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 963,
+          "exact_match": true,
+          "full_signal": 0.8391288286372897,
+          "truncated_signal": 0.8391288286372897
+        },
+        {
+          "index": 2267,
+          "exact_match": true,
+          "full_signal": 0.8840559113930644,
+          "truncated_signal": 0.8840559113930644
+        },
+        {
+          "index": 1840,
+          "exact_match": true,
+          "full_signal": 0.8072916950328344,
+          "truncated_signal": 0.8072916950328344
+        },
+        {
+          "index": 598,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        }
+      ]
+    },
+    "C2_k3": {
+      "comparisons": 20,
+      "exact_matches": 20,
+      "status": "PASS",
+      "details": [
+        {
+          "index": 1406,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 894,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1141,
+          "exact_match": true,
+          "full_signal": 0.7288111635356862,
+          "truncated_signal": 0.7288111635356862
+        },
+        {
+          "index": 1512,
+          "exact_match": true,
+          "full_signal": 0.8805852459470358,
+          "truncated_signal": 0.8805852459470358
+        },
+        {
+          "index": 2114,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2290,
+          "exact_match": true,
+          "full_signal": 0.8141149479103735,
+          "truncated_signal": 0.8141149479103735
+        },
+        {
+          "index": 2004,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 896,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2241,
+          "exact_match": true,
+          "full_signal": 0.7866452812998039,
+          "truncated_signal": 0.7866452812998039
+        },
+        {
+          "index": 2274,
+          "exact_match": true,
+          "full_signal": 0.8812280564158905,
+          "truncated_signal": 0.8812280564158905
+        },
+        {
+          "index": 2317,
+          "exact_match": true,
+          "full_signal": 0.8874093291156167,
+          "truncated_signal": 0.8874093291156167
+        },
+        {
+          "index": 776,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 678,
+          "exact_match": true,
+          "full_signal": 0.8612508316644335,
+          "truncated_signal": 0.8612508316644335
+        },
+        {
+          "index": 575,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1390,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2077,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 963,
+          "exact_match": true,
+          "full_signal": 0.8391288286372897,
+          "truncated_signal": 0.8391288286372897
+        },
+        {
+          "index": 2267,
+          "exact_match": true,
+          "full_signal": 0.8840559113930644,
+          "truncated_signal": 0.8840559113930644
+        },
+        {
+          "index": 1840,
+          "exact_match": true,
+          "full_signal": 0.8072916950328344,
+          "truncated_signal": 0.8072916950328344
+        },
+        {
+          "index": 598,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        }
+      ]
+    },
+    "C2_k3+C5": {
+      "comparisons": 20,
+      "exact_matches": 20,
+      "status": "PASS",
+      "details": [
+        {
+          "index": 1406,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 894,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1141,
+          "exact_match": true,
+          "full_signal": 0.7288111635356862,
+          "truncated_signal": 0.7288111635356862
+        },
+        {
+          "index": 1512,
+          "exact_match": true,
+          "full_signal": 0.8805852459470358,
+          "truncated_signal": 0.8805852459470358
+        },
+        {
+          "index": 2114,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2290,
+          "exact_match": true,
+          "full_signal": 0.8141149479103735,
+          "truncated_signal": 0.8141149479103735
+        },
+        {
+          "index": 2004,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 896,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2241,
+          "exact_match": true,
+          "full_signal": 0.7866452812998039,
+          "truncated_signal": 0.7866452812998039
+        },
+        {
+          "index": 2274,
+          "exact_match": true,
+          "full_signal": 0.8812280564158905,
+          "truncated_signal": 0.8812280564158905
+        },
+        {
+          "index": 2317,
+          "exact_match": true,
+          "full_signal": 0.8874093291156167,
+          "truncated_signal": 0.8874093291156167
+        },
+        {
+          "index": 776,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 678,
+          "exact_match": true,
+          "full_signal": 0.8612508316644335,
+          "truncated_signal": 0.8612508316644335
+        },
+        {
+          "index": 575,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1390,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2077,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 963,
+          "exact_match": true,
+          "full_signal": 0.8391288286372897,
+          "truncated_signal": 0.8391288286372897
+        },
+        {
+          "index": 2267,
+          "exact_match": true,
+          "full_signal": 0.8840559113930644,
+          "truncated_signal": 0.8840559113930644
+        },
+        {
+          "index": 1840,
+          "exact_match": true,
+          "full_signal": 0.8072916950328344,
+          "truncated_signal": 0.8072916950328344
+        },
+        {
+          "index": 598,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        }
+      ]
+    },
+    "C3_m2": {
+      "comparisons": 20,
+      "exact_matches": 20,
+      "status": "PASS",
+      "details": [
+        {
+          "index": 1406,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 894,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1141,
+          "exact_match": true,
+          "full_signal": 0.7288111635356862,
+          "truncated_signal": 0.7288111635356862
+        },
+        {
+          "index": 1512,
+          "exact_match": true,
+          "full_signal": 0.8805852459470358,
+          "truncated_signal": 0.8805852459470358
+        },
+        {
+          "index": 2114,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2290,
+          "exact_match": true,
+          "full_signal": 0.8141149479103735,
+          "truncated_signal": 0.8141149479103735
+        },
+        {
+          "index": 2004,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 896,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2241,
+          "exact_match": true,
+          "full_signal": 0.7866452812998039,
+          "truncated_signal": 0.7866452812998039
+        },
+        {
+          "index": 2274,
+          "exact_match": true,
+          "full_signal": 0.8812280564158905,
+          "truncated_signal": 0.8812280564158905
+        },
+        {
+          "index": 2317,
+          "exact_match": true,
+          "full_signal": 0.8874093291156167,
+          "truncated_signal": 0.8874093291156167
+        },
+        {
+          "index": 776,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 678,
+          "exact_match": true,
+          "full_signal": 0.8612508316644335,
+          "truncated_signal": 0.8612508316644335
+        },
+        {
+          "index": 575,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1390,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2077,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 963,
+          "exact_match": true,
+          "full_signal": 0.8391288286372897,
+          "truncated_signal": 0.8391288286372897
+        },
+        {
+          "index": 2267,
+          "exact_match": true,
+          "full_signal": 0.8840559113930644,
+          "truncated_signal": 0.8840559113930644
+        },
+        {
+          "index": 1840,
+          "exact_match": true,
+          "full_signal": 0.8072916950328344,
+          "truncated_signal": 0.8072916950328344
+        },
+        {
+          "index": 598,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        }
+      ]
+    },
+    "C3_m2+C5": {
+      "comparisons": 20,
+      "exact_matches": 20,
+      "status": "PASS",
+      "details": [
+        {
+          "index": 1406,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 894,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1141,
+          "exact_match": true,
+          "full_signal": 0.7288111635356862,
+          "truncated_signal": 0.7288111635356862
+        },
+        {
+          "index": 1512,
+          "exact_match": true,
+          "full_signal": 0.8805852459470358,
+          "truncated_signal": 0.8805852459470358
+        },
+        {
+          "index": 2114,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2290,
+          "exact_match": true,
+          "full_signal": 0.8141149479103735,
+          "truncated_signal": 0.8141149479103735
+        },
+        {
+          "index": 2004,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 896,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2241,
+          "exact_match": true,
+          "full_signal": 0.7866452812998039,
+          "truncated_signal": 0.7866452812998039
+        },
+        {
+          "index": 2274,
+          "exact_match": true,
+          "full_signal": 0.8812280564158905,
+          "truncated_signal": 0.8812280564158905
+        },
+        {
+          "index": 2317,
+          "exact_match": true,
+          "full_signal": 0.8874093291156167,
+          "truncated_signal": 0.8874093291156167
+        },
+        {
+          "index": 776,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 678,
+          "exact_match": true,
+          "full_signal": 0.8612508316644335,
+          "truncated_signal": 0.8612508316644335
+        },
+        {
+          "index": 575,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1390,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2077,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 963,
+          "exact_match": true,
+          "full_signal": 0.8391288286372897,
+          "truncated_signal": 0.8391288286372897
+        },
+        {
+          "index": 2267,
+          "exact_match": true,
+          "full_signal": 0.8840559113930644,
+          "truncated_signal": 0.8840559113930644
+        },
+        {
+          "index": 1840,
+          "exact_match": true,
+          "full_signal": 0.8072916950328344,
+          "truncated_signal": 0.8072916950328344
+        },
+        {
+          "index": 598,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        }
+      ]
+    },
+    "C3_m3": {
+      "comparisons": 20,
+      "exact_matches": 20,
+      "status": "PASS",
+      "details": [
+        {
+          "index": 1406,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 894,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1141,
+          "exact_match": true,
+          "full_signal": 0.7288111635356862,
+          "truncated_signal": 0.7288111635356862
+        },
+        {
+          "index": 1512,
+          "exact_match": true,
+          "full_signal": 0.8805852459470358,
+          "truncated_signal": 0.8805852459470358
+        },
+        {
+          "index": 2114,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2290,
+          "exact_match": true,
+          "full_signal": 0.8141149479103735,
+          "truncated_signal": 0.8141149479103735
+        },
+        {
+          "index": 2004,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 896,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2241,
+          "exact_match": true,
+          "full_signal": 0.7866452812998039,
+          "truncated_signal": 0.7866452812998039
+        },
+        {
+          "index": 2274,
+          "exact_match": true,
+          "full_signal": 0.8812280564158905,
+          "truncated_signal": 0.8812280564158905
+        },
+        {
+          "index": 2317,
+          "exact_match": true,
+          "full_signal": 0.8874093291156167,
+          "truncated_signal": 0.8874093291156167
+        },
+        {
+          "index": 776,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 678,
+          "exact_match": true,
+          "full_signal": 0.8612508316644335,
+          "truncated_signal": 0.8612508316644335
+        },
+        {
+          "index": 575,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1390,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2077,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 963,
+          "exact_match": true,
+          "full_signal": 0.8391288286372897,
+          "truncated_signal": 0.8391288286372897
+        },
+        {
+          "index": 2267,
+          "exact_match": true,
+          "full_signal": 0.8840559113930644,
+          "truncated_signal": 0.8840559113930644
+        },
+        {
+          "index": 1840,
+          "exact_match": true,
+          "full_signal": 0.8072916950328344,
+          "truncated_signal": 0.8072916950328344
+        },
+        {
+          "index": 598,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        }
+      ]
+    },
+    "C3_m3+C5": {
+      "comparisons": 20,
+      "exact_matches": 20,
+      "status": "PASS",
+      "details": [
+        {
+          "index": 1406,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 894,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1141,
+          "exact_match": true,
+          "full_signal": 0.7288111635356862,
+          "truncated_signal": 0.7288111635356862
+        },
+        {
+          "index": 1512,
+          "exact_match": true,
+          "full_signal": 0.8805852459470358,
+          "truncated_signal": 0.8805852459470358
+        },
+        {
+          "index": 2114,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2290,
+          "exact_match": true,
+          "full_signal": 0.8141149479103735,
+          "truncated_signal": 0.8141149479103735
+        },
+        {
+          "index": 2004,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 896,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2241,
+          "exact_match": true,
+          "full_signal": 0.7866452812998039,
+          "truncated_signal": 0.7866452812998039
+        },
+        {
+          "index": 2274,
+          "exact_match": true,
+          "full_signal": 0.8812280564158905,
+          "truncated_signal": 0.8812280564158905
+        },
+        {
+          "index": 2317,
+          "exact_match": true,
+          "full_signal": 0.8874093291156167,
+          "truncated_signal": 0.8874093291156167
+        },
+        {
+          "index": 776,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 678,
+          "exact_match": true,
+          "full_signal": 0.8612508316644335,
+          "truncated_signal": 0.8612508316644335
+        },
+        {
+          "index": 575,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1390,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2077,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 963,
+          "exact_match": true,
+          "full_signal": 0.8391288286372897,
+          "truncated_signal": 0.8391288286372897
+        },
+        {
+          "index": 2267,
+          "exact_match": true,
+          "full_signal": 0.8840559113930644,
+          "truncated_signal": 0.8840559113930644
+        },
+        {
+          "index": 1840,
+          "exact_match": true,
+          "full_signal": 0.8072916950328344,
+          "truncated_signal": 0.8072916950328344
+        },
+        {
+          "index": 598,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        }
+      ]
+    },
+    "C4": {
+      "comparisons": 20,
+      "exact_matches": 20,
+      "status": "PASS",
+      "details": [
+        {
+          "index": 1406,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 894,
+          "exact_match": true,
+          "full_signal": 0.5097083256614028,
+          "truncated_signal": 0.5097083256614028
+        },
+        {
+          "index": 1141,
+          "exact_match": true,
+          "full_signal": 0.6030613256492247,
+          "truncated_signal": 0.6030613256492247
+        },
+        {
+          "index": 1512,
+          "exact_match": true,
+          "full_signal": 0.745409343286498,
+          "truncated_signal": 0.745409343286498
+        },
+        {
+          "index": 2114,
+          "exact_match": true,
+          "full_signal": 0.5041348004545607,
+          "truncated_signal": 0.5041348004545607
+        },
+        {
+          "index": 2290,
+          "exact_match": true,
+          "full_signal": 0.8141149479103735,
+          "truncated_signal": 0.8141149479103735
+        },
+        {
+          "index": 2004,
+          "exact_match": true,
+          "full_signal": 0.25334615132770233,
+          "truncated_signal": 0.25334615132770233
+        },
+        {
+          "index": 896,
+          "exact_match": true,
+          "full_signal": 0.4341544916133794,
+          "truncated_signal": 0.4341544916133794
+        },
+        {
+          "index": 2241,
+          "exact_match": true,
+          "full_signal": 0.7866452812998039,
+          "truncated_signal": 0.7866452812998039
+        },
+        {
+          "index": 2274,
+          "exact_match": true,
+          "full_signal": 0.8812280564158905,
+          "truncated_signal": 0.8812280564158905
+        },
+        {
+          "index": 2317,
+          "exact_match": true,
+          "full_signal": 0.8090516442761628,
+          "truncated_signal": 0.8090516442761628
+        },
+        {
+          "index": 776,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 678,
+          "exact_match": true,
+          "full_signal": 0.636619603967318,
+          "truncated_signal": 0.636619603967318
+        },
+        {
+          "index": 575,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1390,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2077,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 963,
+          "exact_match": true,
+          "full_signal": 0.8055723650820319,
+          "truncated_signal": 0.8055723650820319
+        },
+        {
+          "index": 2267,
+          "exact_match": true,
+          "full_signal": 0.8840559113930644,
+          "truncated_signal": 0.8840559113930644
+        },
+        {
+          "index": 1840,
+          "exact_match": true,
+          "full_signal": 0.8072916950328344,
+          "truncated_signal": 0.8072916950328344
+        },
+        {
+          "index": 598,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        }
+      ]
+    },
+    "C4+C5": {
+      "comparisons": 20,
+      "exact_matches": 20,
+      "status": "PASS",
+      "details": [
+        {
+          "index": 1406,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 894,
+          "exact_match": true,
+          "full_signal": 0.5097083256614028,
+          "truncated_signal": 0.5097083256614028
+        },
+        {
+          "index": 1141,
+          "exact_match": true,
+          "full_signal": 0.6030613256492247,
+          "truncated_signal": 0.6030613256492247
+        },
+        {
+          "index": 1512,
+          "exact_match": true,
+          "full_signal": 0.745409343286498,
+          "truncated_signal": 0.745409343286498
+        },
+        {
+          "index": 2114,
+          "exact_match": true,
+          "full_signal": 0.5041348004545607,
+          "truncated_signal": 0.5041348004545607
+        },
+        {
+          "index": 2290,
+          "exact_match": true,
+          "full_signal": 0.8141149479103735,
+          "truncated_signal": 0.8141149479103735
+        },
+        {
+          "index": 2004,
+          "exact_match": true,
+          "full_signal": 0.25334615132770233,
+          "truncated_signal": 0.25334615132770233
+        },
+        {
+          "index": 896,
+          "exact_match": true,
+          "full_signal": 0.4341544916133794,
+          "truncated_signal": 0.4341544916133794
+        },
+        {
+          "index": 2241,
+          "exact_match": true,
+          "full_signal": 0.7866452812998039,
+          "truncated_signal": 0.7866452812998039
+        },
+        {
+          "index": 2274,
+          "exact_match": true,
+          "full_signal": 0.8812280564158905,
+          "truncated_signal": 0.8812280564158905
+        },
+        {
+          "index": 2317,
+          "exact_match": true,
+          "full_signal": 0.8090516442761628,
+          "truncated_signal": 0.8090516442761628
+        },
+        {
+          "index": 776,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 678,
+          "exact_match": true,
+          "full_signal": 0.636619603967318,
+          "truncated_signal": 0.636619603967318
+        },
+        {
+          "index": 575,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1390,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2077,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 963,
+          "exact_match": true,
+          "full_signal": 0.8055723650820319,
+          "truncated_signal": 0.8055723650820319
+        },
+        {
+          "index": 2267,
+          "exact_match": true,
+          "full_signal": 0.8840559113930644,
+          "truncated_signal": 0.8840559113930644
+        },
+        {
+          "index": 1840,
+          "exact_match": true,
+          "full_signal": 0.8072916950328344,
+          "truncated_signal": 0.8072916950328344
+        },
+        {
+          "index": 598,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        }
+      ]
+    },
+    "C5": {
+      "comparisons": 20,
+      "exact_matches": 20,
+      "status": "PASS",
+      "details": [
+        {
+          "index": 1406,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 894,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1141,
+          "exact_match": true,
+          "full_signal": 0.7288111635356862,
+          "truncated_signal": 0.7288111635356862
+        },
+        {
+          "index": 1512,
+          "exact_match": true,
+          "full_signal": 0.8805852459470358,
+          "truncated_signal": 0.8805852459470358
+        },
+        {
+          "index": 2114,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2290,
+          "exact_match": true,
+          "full_signal": 0.8141149479103735,
+          "truncated_signal": 0.8141149479103735
+        },
+        {
+          "index": 2004,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 896,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2241,
+          "exact_match": true,
+          "full_signal": 0.7866452812998039,
+          "truncated_signal": 0.7866452812998039
+        },
+        {
+          "index": 2274,
+          "exact_match": true,
+          "full_signal": 0.8812280564158905,
+          "truncated_signal": 0.8812280564158905
+        },
+        {
+          "index": 2317,
+          "exact_match": true,
+          "full_signal": 0.8874093291156167,
+          "truncated_signal": 0.8874093291156167
+        },
+        {
+          "index": 776,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 678,
+          "exact_match": true,
+          "full_signal": 0.8612508316644335,
+          "truncated_signal": 0.8612508316644335
+        },
+        {
+          "index": 575,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 1390,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 2077,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        },
+        {
+          "index": 963,
+          "exact_match": true,
+          "full_signal": 0.8391288286372897,
+          "truncated_signal": 0.8391288286372897
+        },
+        {
+          "index": 2267,
+          "exact_match": true,
+          "full_signal": 0.8840559113930644,
+          "truncated_signal": 0.8840559113930644
+        },
+        {
+          "index": 1840,
+          "exact_match": true,
+          "full_signal": 0.8072916950328344,
+          "truncated_signal": 0.8072916950328344
+        },
+        {
+          "index": 598,
+          "exact_match": true,
+          "full_signal": 0.1,
+          "truncated_signal": 0.1
+        }
+      ]
+    }
+  },
+  "study_execution": false
+}

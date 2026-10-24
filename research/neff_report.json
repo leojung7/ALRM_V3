@@ -1,0 +1,47 @@
+{
+  "status": "STRUCTURAL_LOWER_BOUND_INCOMPLETE_RETURNS",
+  "raw_n": 18,
+  "raw_n_is_lower_bound": true,
+  "cluster_count": 8,
+  "n_eff": 8,
+  "n_eff_is_structural_lower_bound": true,
+  "candidate_cluster_count": 5,
+  "candidate_clusters": {
+    "trend_gate": [
+      "C1_100",
+      "C1_100+C5",
+      "C1_150",
+      "C1_150+C5"
+    ],
+    "volatility_brake": [
+      "C2_k2",
+      "C2_k2+C5",
+      "C2_k3",
+      "C2_k3+C5"
+    ],
+    "drawdown_brake": [
+      "C3_m2",
+      "C3_m2+C5",
+      "C3_m3",
+      "C3_m3+C5"
+    ],
+    "graded_trend": [
+      "C4",
+      "C4+C5"
+    ],
+    "confirmation_only": [
+      "C5"
+    ]
+  },
+  "baseline_model_clusters": [
+    "OPTION_AC_V1",
+    "DMA_V1",
+    "VOLTARGET_V1"
+  ],
+  "clustering_method": "documented model-family relationship plus locked candidate parameter-mechanism grouping; no return-correlation estimate",
+  "INCOMPLETE_RETURNS": true,
+  "exact_historical_N": null,
+  "exact_return_correlation_N_eff": null,
+  "dsr_calculation_performed": false,
+  "reason": "No exact historical trial return streams were recovered. Counts are structural lower bounds only and must not be represented as exact historical trial counts or return-correlation-adjusted N_eff."
+}

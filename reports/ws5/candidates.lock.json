@@ -1,0 +1,142 @@
+{
+ "sha256": "a13cccf581d2282560b05ca1a293e81a6811182498e2cb9705b76d45dc0afef4",
+ "payload": {
+  "cfg": {
+   "ann": {
+    "crypto": 365,
+    "equity": 252
+   },
+   "boot_block": 20,
+   "boot_reps": 1000,
+   "cost_bps": 25.0,
+   "cut_frac": 0.75,
+   "episode_sigma": 3.0,
+   "exec_lag": 0,
+   "floor": 0.1,
+   "flush_window": 20,
+   "seed": 12345,
+   "sigma_horizon": 60,
+   "sigma_win": 60,
+   "trend": 200,
+   "vol_target": 0.2,
+   "vol_win": 40
+  },
+  "harness_sha256": "6f47a6d14fddfbc6f31331c7b3df2592b292cf7cd21a39390b3086ef53af75dc",
+  "input_sha256": null,
+  "order": [
+   "C1_150",
+   "C1_100",
+   "C5",
+   "C4",
+   "C2_k2",
+   "C2_k3",
+   "C3_m2",
+   "C3_m3",
+   "C1_150+C5",
+   "C1_100+C5",
+   "C4+C5",
+   "C2_k2+C5",
+   "C2_k3+C5",
+   "C3_m2+C5",
+   "C3_m3+C5"
+  ],
+  "panel": {
+   "crypto": [
+    [
+     "2018-01-01",
+     "2018-12-31"
+    ],
+    [
+     "2020-03-01",
+     "2020-04-30"
+    ],
+    [
+     "2021-05-01",
+     "2021-07-31"
+    ],
+    [
+     "2022-04-01",
+     "2022-12-31"
+    ],
+    [
+     "2025-10-01",
+     "2025-11-15"
+    ]
+   ],
+   "equity": [
+    [
+     "2008-01-01",
+     "2009-06-30"
+    ],
+    [
+     "2018-10-01",
+     "2018-12-31"
+    ],
+    [
+     "2020-02-01",
+     "2020-04-30"
+    ],
+    [
+     "2022-01-01",
+     "2022-12-31"
+    ]
+   ]
+  },
+  "registry_sha256": "d333015b8a5be1797d880778cf814a4c200b8b5e0d67c985a85fe8c886d54388",
+  "specs": {
+   "C0": {},
+   "C1_100": {
+    "trend": 100
+   },
+   "C1_100+C5": {
+    "confirm": 3,
+    "trend": 100
+   },
+   "C1_150": {
+    "trend": 150
+   },
+   "C1_150+C5": {
+    "confirm": 3,
+    "trend": 150
+   },
+   "C2_k2": {
+    "vol_brake": 2
+   },
+   "C2_k2+C5": {
+    "confirm": 3,
+    "vol_brake": 2
+   },
+   "C2_k3": {
+    "vol_brake": 3
+   },
+   "C2_k3+C5": {
+    "confirm": 3,
+    "vol_brake": 3
+   },
+   "C3_m2": {
+    "dd_brake": 2
+   },
+   "C3_m2+C5": {
+    "confirm": 3,
+    "dd_brake": 2
+   },
+   "C3_m3": {
+    "dd_brake": 3
+   },
+   "C3_m3+C5": {
+    "confirm": 3,
+    "dd_brake": 3
+   },
+   "C4": {
+    "graded": true
+   },
+   "C4+C5": {
+    "confirm": 3,
+    "graded": true
+   },
+   "C5": {
+    "confirm": 3
+   }
+  }
+ }
+}

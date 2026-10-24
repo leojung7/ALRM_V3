@@ -1,0 +1,24 @@
+variant_id,family,model,asset_set,parameters,date_tried,data_window,outcome,source,counted_as,dsr_scope,late_added,notes
+CORE21_UNRECOVERED,CORE21,UNKNOWN,UNKNOWN,UNKNOWN,,UNKNOWN,UNKNOWN,User directive and repository inventory,ARCHIVAL,NOT_COUNTED_IN_DSR,TRUE,Archival reference only; early CORE21 experiments excluded from N N_eff and DSR; no further recovery requested.
+ALRM_V2_UNRECOVERED,ALRM V2,UNKNOWN,UNKNOWN,UNKNOWN,,UNKNOWN,UNKNOWN,User directive and repository inventory,ARCHIVAL,NOT_COUNTED_IN_DSR,TRUE,Archival reference only; ALRM V2 prototype branches excluded from N N_eff and DSR; no further recovery requested.
+ALRM_V2_1_RC5_LOGISTIC,ALRM V2.1 RC5,Logistic,UNKNOWN,UNKNOWN,,UNKNOWN,UNKNOWN,User directive and repository inventory,ARCHIVAL,NOT_COUNTED_IN_DSR,TRUE,Archival reference only; abandoned exploratory prototype excluded from N N_eff and DSR.
+OPTION_AC_V1,OPTION_AC,OPTION_AC_V1,SPX|NDX|BTC|ETH|SOL,See docs/OPTION_AC_V1_LOCK_RECORD.md,,Certification scope,UNKNOWN,docs/OPTION_AC_V1_LOCK_RECORD.md,HISTORICAL,COUNTED_LINEAGE,TRUE,Lock record confirms model and scope but full trial variant count and data window remain unknown.
+DMA_V1,DMA,DMA_V1,UNKNOWN,See models/dma_v1.py,,UNKNOWN,UNKNOWN,models/dma_v1.py,HISTORICAL,COUNTED_LINEAGE,TRUE,Model implementation known; historical trial count and outcomes require records before N or N_eff calculation.
+VOLTARGET_V1,VOLTARGET,VOLTARGET_V1,UNKNOWN,See models/voltarget_v1.py,,UNKNOWN,UNKNOWN,models/voltarget_v1.py,HISTORICAL,COUNTED_LINEAGE,TRUE,Model implementation known; historical trial count and outcomes require records before N or N_eff calculation.
+V8_1_ALLOCATION_UNRECOVERED,V8.1 allocation,UNKNOWN,UNKNOWN,UNKNOWN,,UNKNOWN,UNKNOWN,User directive and repository inventory,UNVERIFIED,UNKNOWN_N,TRUE,In-scope lineage; exact allocation variant count and trial history unknown and must not be inferred.
+AAII_UNRECOVERED,AAII,UNKNOWN,UNKNOWN,UNKNOWN,,UNKNOWN,UNKNOWN,User directive and repository inventory,UNVERIFIED,UNKNOWN_N,TRUE,In-scope lineage; exact AAII variant count and trial history unknown and must not be inferred.
+C1_100,WS5,OPTION_AC_V1,SPX|NDX|BTC|ETH|SOL,trend=100,,S4-fixed-panel,UNKNOWN,backtests/ws5_harness.py,PROSPECTIVE,COUNTED_LINEAGE,TRUE,Prospective candidate; not executed.
+C1_150,WS5,OPTION_AC_V1,SPX|NDX|BTC|ETH|SOL,trend=150,,S4-fixed-panel,UNKNOWN,backtests/ws5_harness.py,PROSPECTIVE,COUNTED_LINEAGE,TRUE,Prospective candidate; not executed.
+C2_k2,WS5,OPTION_AC_V1,SPX|NDX|BTC|ETH|SOL,vol_brake=2,,S4-fixed-panel,UNKNOWN,backtests/ws5_harness.py,PROSPECTIVE,COUNTED_LINEAGE,TRUE,Prospective candidate; not executed.
+C2_k3,WS5,OPTION_AC_V1,SPX|NDX|BTC|ETH|SOL,vol_brake=3,,S4-fixed-panel,UNKNOWN,backtests/ws5_harness.py,PROSPECTIVE,COUNTED_LINEAGE,TRUE,Prospective candidate; not executed.
+C3_m2,WS5,OPTION_AC_V1,SPX|NDX|BTC|ETH|SOL,dd_brake=2,,S4-fixed-panel,UNKNOWN,backtests/ws5_harness.py,PROSPECTIVE,COUNTED_LINEAGE,TRUE,Prospective candidate; not executed.
+C3_m3,WS5,OPTION_AC_V1,SPX|NDX|BTC|ETH|SOL,dd_brake=3,,S4-fixed-panel,UNKNOWN,backtests/ws5_harness.py,PROSPECTIVE,COUNTED_LINEAGE,TRUE,Prospective candidate; not executed.
+C4,WS5,OPTION_AC_V1,SPX|NDX|BTC|ETH|SOL,graded=true,,S4-fixed-panel,UNKNOWN,backtests/ws5_harness.py,PROSPECTIVE,COUNTED_LINEAGE,TRUE,Prospective candidate; not executed.
+C5,WS5,OPTION_AC_V1,SPX|NDX|BTC|ETH|SOL,confirm=3,,S4-fixed-panel,UNKNOWN,backtests/ws5_harness.py,PROSPECTIVE,COUNTED_LINEAGE,TRUE,Prospective candidate; not executed.
+C1_150+C5,WS5,OPTION_AC_V1,SPX|NDX|BTC|ETH|SOL,trend=150;confirm=3,,S4-fixed-panel,UNKNOWN,backtests/ws5_harness.py,PROSPECTIVE,COUNTED_LINEAGE,TRUE,Prospective candidate; not executed.
+C1_100+C5,WS5,OPTION_AC_V1,SPX|NDX|BTC|ETH|SOL,trend=100;confirm=3,,S4-fixed-panel,UNKNOWN,backtests/ws5_harness.py,PROSPECTIVE,COUNTED_LINEAGE,TRUE,Prospective candidate; not executed.
+C2_k2+C5,WS5,OPTION_AC_V1,SPX|NDX|BTC|ETH|SOL,vol_brake=2;confirm=3,,S4-fixed-panel,UNKNOWN,backtests/ws5_harness.py,PROSPECTIVE,COUNTED_LINEAGE,TRUE,Prospective candidate; not executed.
+C2_k3+C5,WS5,OPTION_AC_V1,SPX|NDX|BTC|ETH|SOL,vol_brake=3;confirm=3,,S4-fixed-panel,UNKNOWN,backtests/ws5_harness.py,PROSPECTIVE,COUNTED_LINEAGE,TRUE,Prospective candidate; not executed.
+C3_m2+C5,WS5,OPTION_AC_V1,SPX|NDX|BTC|ETH|SOL,dd_brake=2;confirm=3,,S4-fixed-panel,UNKNOWN,backtests/ws5_harness.py,PROSPECTIVE,COUNTED_LINEAGE,TRUE,Prospective candidate; not executed.
+C3_m3+C5,WS5,OPTION_AC_V1,SPX|NDX|BTC|ETH|SOL,dd_brake=3;confirm=3,,S4-fixed-panel,UNKNOWN,backtests/ws5_harness.py,PROSPECTIVE,COUNTED_LINEAGE,TRUE,Prospective candidate; not executed.
+C4+C5,WS5,OPTION_AC_V1,SPX|NDX|BTC|ETH|SOL,graded=true;confirm=3,,S4-fixed-panel,UNKNOWN,backtests/ws5_harness.py,PROSPECTIVE,COUNTED_LINEAGE,TRUE,Prospective candidate; not executed.

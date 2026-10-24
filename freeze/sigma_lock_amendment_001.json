@@ -1,0 +1,29 @@
+{
+  "record_id": "OWNER_DECISION_RECORD_001",
+  "date": "2026-10-23",
+  "status": "OWNER_APPROVED",
+  "supersedes": {
+    "artifact": "reports/ws5/candidates.lock.json",
+    "sha256": "4b18556c6b85637dda92dd032e55a2bbfa4852658f0c448473bf58e8cbfb6eed",
+    "sigma_horizon": 60,
+    "sigma_win": 60
+  },
+  "amended_parameters": {
+    "sigma_horizon": 20,
+    "sigma_win": 60
+  },
+  "candidate_definitions_changed": false,
+  "original_lock_preserved": true,
+  "empirical_evaluation": {
+    "sigma_horizon_60_evaluated": false,
+    "evidence": "sigma_horizon=60 was configured and locked, but no empirical market-data performance evaluation using it was found.",
+    "trial_accounting_effect": "No additional trial count under the owner decision."
+  },
+  "ws1_limited_execution_authorized_conditionally": true,
+  "ws1_limited_hypothetical_base_sharpe_variance": 0.3,
+  "ws1_limited_executed": true,
+  "ws1_limited_results": "reports/ws1/WS1_LIMITED_RESULTS.md",
+  "ws5_executed": false,
+  "freeze_day_authorized": false,
+  "freeze_day_declared": false
+}

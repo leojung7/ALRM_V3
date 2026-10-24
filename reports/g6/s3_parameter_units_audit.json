@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "scope": [
+    "production OPTION_AC_V1 and DMA_V1 rule definitions",
+    "locked WS5 candidate source, static audit only"
+  ],
+  "candidate_lock_hash": "4b18556c6b85637dda92dd032e55a2bbfa4852658f0c448473bf58e8cbfb6eed",
+  "checks": {
+    "drawdown_brake_uses_volatility_units": true,
+    "volatility_brake_uses_dimensionless_volatility_ratio": true,
+    "graded_trend_uses_volatility_normalized_distance": true,
+    "baseline_trend_is_documented_moving_average_gate": true,
+    "no_raw_percentage_crash_trigger_in_locked_candidate_logic": true
+  },
+  "unit_interpretation": {
+    "trend_gate": "moving-average relation is a regime gate, not a crash threshold",
+    "graded_trend": "distance from trend is divided by the configured volatility unit",
+    "drawdown_brake": "peak-to-current drawdown fraction is divided by volatility unit",
+    "volatility_brake": "short volatility divided by long volatility"
+  },
+  "limitations": "This is a static implementation audit; no signal outcomes or parameter performance were evaluated. The lock's existing configuration was not changed."
+}

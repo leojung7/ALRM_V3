@@ -1,0 +1,71 @@
+{
+  "amendment_id": "PANEL_AMENDMENT_001",
+  "status": "OWNER_APPROVED",
+  "supersedes": {
+    "artifact": "reports/ws5/candidates.lock.json",
+    "sha256": "4b18556c6b85637dda92dd032e55a2bbfa4852658f0c448473bf58e8cbfb6eed",
+    "panel_sha256": "7d479e4f26eac595e02aa1140fb303217c989729c713a83db4ee83788980e602"
+  },
+  "selection_panel": {
+    "equity": [
+      ["2008-01-01", "2009-06-30"],
+      ["2018-10-01", "2018-12-31"],
+      ["2020-02-01", "2020-04-30"],
+      ["2022-01-01", "2022-12-31"]
+    ],
+    "crypto": [
+      ["2018-01-01", "2018-12-31"],
+      ["2020-03-01", "2020-04-30"],
+      ["2021-05-01", "2021-07-31"],
+      ["2022-04-01", "2022-12-31"]
+    ]
+  },
+  "selection_panel_sha256": "fb5aee17d0771b79b4a38698fc82609cbbab689d1384a35f8ffdcc3f3a1a2e8f",
+  "amended_harness_sha256": "253431626e4588bf0cef9139a480d52965aadab66ef44aa4dc2e0d986fc9301c",
+  "holdout_only_episode": {
+    "asset_group": "crypto",
+    "start": "2025-10-01",
+    "end": "2025-11-15",
+    "removed_from_selection_panel": true,
+    "replacement_added": false,
+    "evaluate_only_after_candidate_frozen": true,
+    "holdout_blindness_claimed": false,
+    "disclosure": "This episode was in the panel while holdout-era data was already known; holdout blindness for this episode cannot be claimed."
+  },
+  "episode_recount": {
+    "method": "Existing WS5 episode detector with sigma_horizon=20 and sigma_win=60; only source rows through 2023-01-31 parsed, and counts filtered by trough date in the amended selection panel. Gap episodes excluded from qualifying counts, consistent with the existing WS5 episode gate.",
+    "selection_observations_are_lower_bounds": true,
+    "assets": {
+      "SPX": {
+        "observations": 23684,
+        "panel_episodes": 7,
+        "qualifying_non_gap_episodes": 7,
+        "classification": "PASS_SAMPLE_THRESHOLD"
+      },
+      "NDX": {
+        "observations": 9209,
+        "panel_episodes": 4,
+        "qualifying_non_gap_episodes": 4,
+        "classification": "PASS_SAMPLE_THRESHOLD"
+      },
+      "BTC": {
+        "observations": 2858,
+        "panel_episodes": 4,
+        "qualifying_non_gap_episodes": 3,
+        "classification": "PASS_SAMPLE_THRESHOLD"
+      },
+      "ETH": {
+        "observations": 1709,
+        "panel_episodes": 2,
+        "qualifying_non_gap_episodes": 2,
+        "classification": "ANECDOTAL"
+      },
+      "SOL": {
+        "observations": 826,
+        "panel_episodes": 1,
+        "qualifying_non_gap_episodes": 1,
+        "classification": "ANECDOTAL"
+      }
+    }
+  }
+}

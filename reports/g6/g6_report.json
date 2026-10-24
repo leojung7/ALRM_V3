@@ -1,0 +1,47 @@
+{
+  "status": "FAIL",
+  "sections": {
+    "S1": {
+      "name": "execution_consistency",
+      "status": "PASS",
+      "evidence": "reports\\g6\\s1_execution_stress_report.json",
+      "reason": "Evidence status supplied"
+    },
+    "S2": {
+      "name": "independent_source_validation",
+      "status": "FAIL",
+      "evidence": "reports\\g6\\s2_independent_source_validation.json",
+      "reason": "SPX: 5 active-session primary gaps; 2 daily-return divergences exceed 10 bps; NDX: 6 active-session primary gaps; 551 daily-return divergences exceed 10 bps; BTC: 8 active-session primary gaps; 777 daily-return divergences exceed 25 bps; ETH: 8 active-session primary gaps; 878 daily-return divergences exceed 25 bps; SOL: 8 active-session primary gaps; 525 daily-return divergences exceed 25 bps"
+    },
+    "S3": {
+      "name": "volatility_unit_audit",
+      "status": "PASS",
+      "evidence": "reports\\g6\\s3_parameter_units_audit.json",
+      "reason": "Evidence status supplied"
+    },
+    "S4": {
+      "name": "stress_panel_integrity",
+      "status": "PASS",
+      "evidence": "reports\\g6\\s4_stress_panel_coverage.json",
+      "reason": "All specified asset windows have complete active-day coverage."
+    },
+    "S5": {
+      "name": "asset_dependence",
+      "status": "PASS",
+      "evidence": "reports\\g6\\asset_dependence_report.json",
+      "reason": "Asset-dependence report structure is valid"
+    },
+    "S6": {
+      "name": "look_ahead",
+      "status": "PASS",
+      "evidence": "reports\\g6\\s6_lookahead_audit.json",
+      "reason": "Evidence status supplied"
+    },
+    "S7": {
+      "name": "reproducibility",
+      "status": "PASS",
+      "evidence": "reports\\g6\\s7_reproducibility.json",
+      "reason": "CPython 3.14.5 and exact requirements are pinned; pip check passed."
+    }
+  }
+}

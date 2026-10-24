@@ -1,0 +1,49 @@
+{
+  "status": "PASS",
+  "purpose": "synthetic transaction-cost identity check; no study or market return evaluation",
+  "candidate_lock_hash": "4b18556c6b85637dda92dd032e55a2bbfa4852658f0c448473bf58e8cbfb6eed",
+  "cost_convention": "bps per unit of absolute notional turnover, one-way traded notional",
+  "positions": [
+    0.0,
+    0.5,
+    1.0,
+    0.5,
+    0.0
+  ],
+  "turnover_units": 2.0,
+  "checks": [
+    {
+      "cost_bps": 25,
+      "turnover_units": 2.0,
+      "expected_cost_fraction_of_equity": 0.005,
+      "ws5_harness_turnover": 2.0,
+      "ws5_harness_cost_fraction": 0.005000000000000063,
+      "audit_engine_turnover": 2.0,
+      "audit_engine_cost_fraction": 0.005000000000000002,
+      "deduction_is_linear_in_bps": true,
+      "status": "PASS"
+    },
+    {
+      "cost_bps": 50,
+      "turnover_units": 2.0,
+      "expected_cost_fraction_of_equity": 0.01,
+      "ws5_harness_turnover": 2.0,
+      "ws5_harness_cost_fraction": 0.010000000000000061,
+      "audit_engine_turnover": 2.0,
+      "audit_engine_cost_fraction": 0.01,
+      "deduction_is_linear_in_bps": true,
+      "status": "PASS"
+    },
+    {
+      "cost_bps": 100,
+      "turnover_units": 2.0,
+      "expected_cost_fraction_of_equity": 0.02,
+      "ws5_harness_turnover": 2.0,
+      "ws5_harness_cost_fraction": 0.020000000000000063,
+      "audit_engine_turnover": 2.0,
+      "audit_engine_cost_fraction": 0.020000000000000004,
+      "deduction_is_linear_in_bps": true,
+      "status": "PASS"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "config_hash": "6f47a6d14fddfbc6f31331c7b3df2592b292cf7cd21a39390b3086ef53af75dc",
+  "candidate_lock_hash": "4b18556c6b85637dda92dd032e55a2bbfa4852658f0c448473bf58e8cbfb6eed",
+  "registry_hash": "d333015b8a5be1797d880778cf814a4c200b8b5e0d67c985a85fe8c886d54388",
+  "code_hash": "8b4e94cd277c3a5181810bd35cd0a12e9325f8f703b875989dc3e2c727958387",
+  "data_hash": null,
+  "canonical_primary_data_hashes": {
+    "SPX": "536b3aebc898716651b23b883fab499a3b2ab079ccf765b6865cdf939c6ead05",
+    "NDX": "84a26c0b46daa1a4e6903382b910d6d4fbf69645f4b6ce958b2c52636b32e3f7",
+    "BTC": "3e570f32e1d07c4764a2725d360784b96931aceeced4541f96920cb04536d1b9",
+    "ETH": "cd5f785acb9bffaeaf3e35a588848281cec19c0ea51bdc92bd69892a745cd650",
+    "SOL": "5a48339c5ad2495821b50f5f31d7e3cb5e21c8218959e85e4b31837bc129d9f2"
+  },
+  "environment_hash": "3044310fce2d2df78f303449a1140b176d573522180d90cff86f4fe4e9ababc5",
+  "s2_status": "DOCUMENTED_LIMITATION",
+  "s2_approval_status": "APPROVED",
+  "repository_readiness_status": "READY_FOR_SIGMA_DECISION",
+  "timestamp": "2026-10-23T23:42:56.286668+00:00"
+}

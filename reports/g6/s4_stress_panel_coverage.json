@@ -1,0 +1,297 @@
+{
+  "status": "PASS",
+  "purpose": "coverage verification only; no stress returns or WS5 results computed",
+  "candidate_lock_hash": "4b18556c6b85637dda92dd032e55a2bbfa4852658f0c448473bf58e8cbfb6eed",
+  "assets": {
+    "SPX": {
+      "source_file": "data\\raw_spx.csv",
+      "observed_start": "1927-12-30",
+      "observed_end": "2026-10-14",
+      "windows": {
+        "2008": {
+          "start": "2008-01-01",
+          "end": "2008-12-31",
+          "expected_active_days": 253,
+          "observed_records": 253,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2018_Q4": {
+          "start": "2018-10-01",
+          "end": "2018-12-31",
+          "expected_active_days": 63,
+          "observed_records": 63,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2020_FEB_MAR": {
+          "start": "2020-02-01",
+          "end": "2020-03-31",
+          "expected_active_days": 41,
+          "observed_records": 41,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2022": {
+          "start": "2022-01-01",
+          "end": "2022-12-31",
+          "expected_active_days": 251,
+          "observed_records": 251,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        }
+      }
+    },
+    "NDX": {
+      "source_file": "data\\raw_ndx.csv",
+      "observed_start": "1985-10-01",
+      "observed_end": "2026-10-14",
+      "windows": {
+        "2008": {
+          "start": "2008-01-01",
+          "end": "2008-12-31",
+          "expected_active_days": 253,
+          "observed_records": 253,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2018_Q4": {
+          "start": "2018-10-01",
+          "end": "2018-12-31",
+          "expected_active_days": 63,
+          "observed_records": 63,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2020_FEB_MAR": {
+          "start": "2020-02-01",
+          "end": "2020-03-31",
+          "expected_active_days": 41,
+          "observed_records": 41,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2022": {
+          "start": "2022-01-01",
+          "end": "2022-12-31",
+          "expected_active_days": 251,
+          "observed_records": 251,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        }
+      }
+    },
+    "BTC": {
+      "source_file": "data\\raw_btc.csv",
+      "observed_start": "2014-09-17",
+      "observed_end": "2026-10-15",
+      "windows": {
+        "2018": {
+          "start": "2018-01-01",
+          "end": "2018-12-31",
+          "expected_active_days": 365,
+          "observed_records": 365,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2020_MAR": {
+          "start": "2020-03-01",
+          "end": "2020-03-31",
+          "expected_active_days": 31,
+          "observed_records": 31,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2021_MAY": {
+          "start": "2021-05-01",
+          "end": "2021-05-31",
+          "expected_active_days": 31,
+          "observed_records": 31,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2022_NOV_FTX": {
+          "start": "2022-11-01",
+          "end": "2022-11-30",
+          "expected_active_days": 30,
+          "observed_records": 30,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2025_OCT": {
+          "start": "2025-10-01",
+          "end": "2025-10-31",
+          "expected_active_days": 31,
+          "observed_records": 31,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        }
+      }
+    },
+    "ETH": {
+      "source_file": "data\\raw_eth.csv",
+      "observed_start": "2017-11-09",
+      "observed_end": "2026-10-15",
+      "windows": {
+        "2018": {
+          "start": "2018-01-01",
+          "end": "2018-12-31",
+          "expected_active_days": 365,
+          "observed_records": 365,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2020_MAR": {
+          "start": "2020-03-01",
+          "end": "2020-03-31",
+          "expected_active_days": 31,
+          "observed_records": 31,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2021_MAY": {
+          "start": "2021-05-01",
+          "end": "2021-05-31",
+          "expected_active_days": 31,
+          "observed_records": 31,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2022_NOV_FTX": {
+          "start": "2022-11-01",
+          "end": "2022-11-30",
+          "expected_active_days": 30,
+          "observed_records": 30,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2025_OCT": {
+          "start": "2025-10-01",
+          "end": "2025-10-31",
+          "expected_active_days": 31,
+          "observed_records": 31,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        }
+      }
+    },
+    "SOL": {
+      "source_file": "data\\raw_sol.csv",
+      "observed_start": "2020-04-10",
+      "observed_end": "2026-10-15",
+      "windows": {
+        "2018": {
+          "start": "2018-01-01",
+          "end": "2018-12-31",
+          "expected_active_days": 0,
+          "observed_records": 0,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 365,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2020_MAR": {
+          "start": "2020-03-01",
+          "end": "2020-03-31",
+          "expected_active_days": 0,
+          "observed_records": 0,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 31,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2021_MAY": {
+          "start": "2021-05-01",
+          "end": "2021-05-31",
+          "expected_active_days": 31,
+          "observed_records": 31,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2022_NOV_FTX": {
+          "start": "2022-11-01",
+          "end": "2022-11-30",
+          "expected_active_days": 30,
+          "observed_records": 30,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        },
+        "2025_OCT": {
+          "start": "2025-10-01",
+          "end": "2025-10-31",
+          "expected_active_days": 31,
+          "observed_records": 31,
+          "missing_active_days": 0,
+          "pre_asset_history_days": 0,
+          "pre_asset_inception_days": 0,
+          "missing_dates": [],
+          "coverage_complete": true
+        }
+      }
+    }
+  },
+  "missing_coverage_windows": [],
+  "reason": "All specified asset windows have complete active-day coverage."
+}

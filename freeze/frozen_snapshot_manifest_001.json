@@ -1,0 +1,67 @@
+{
+  "manifest_id": "FROZEN_SNAPSHOT_MANIFEST_001",
+  "status": "HASH_ONLY_FROZEN_INPUT_MANIFEST",
+  "authorization": "OWNER_DECISION_004",
+  "created_at": "2026-10-23",
+  "content_access": {
+    "whole_file_hashing_performed": true,
+    "source_rows_read_for_manifest": false,
+    "holdout_rows_parsed_or_analyzed": false,
+    "source_files_modified": false
+  },
+  "primary_sources": [
+    {
+      "path": "data/raw_spx.csv",
+      "size_bytes": 2246651,
+      "sha256": "536b3aebc898716651b23b883fab499a3b2ab079ccf765b6865cdf939c6ead05"
+    },
+    {
+      "path": "data/raw_ndx.csv",
+      "size_bytes": 936872,
+      "sha256": "84a26c0b46daa1a4e6903382b910d6d4fbf69645f4b6ce958b2c52636b32e3f7"
+    },
+    {
+      "path": "data/raw_btc.csv",
+      "size_bytes": 374495,
+      "sha256": "3e570f32e1d07c4764a2725d360784b96931aceeced4541f96920cb04536d1b9"
+    },
+    {
+      "path": "data/raw_eth.csv",
+      "size_bytes": 306786,
+      "sha256": "cd5f785acb9bffaeaf3e35a588848281cec19c0ea51bdc92bd69892a745cd650"
+    },
+    {
+      "path": "data/raw_sol.csv",
+      "size_bytes": 228834,
+      "sha256": "5a48339c5ad2495821b50f5f31d7e3cb5e21c8218959e85e4b31837bc129d9f2"
+    }
+  ],
+  "secondary_sources": [
+    {
+      "path": "validation/secondary_source_data/spx_secondary.csv",
+      "size_bytes": 50018,
+      "sha256": "45271882dedf1550ce18cca10e09f3bde8cf1e30159dd4e480d85b5ad0228f06"
+    },
+    {
+      "path": "validation/secondary_source_data/ndx_secondary.csv",
+      "size_bytes": 203225,
+      "sha256": "5036062c51dfa63613eeed3dc5a184927ce9e45d74e85bc0711a2b457d15a523"
+    },
+    {
+      "path": "validation/secondary_source_data/btc_secondary.csv",
+      "size_bytes": 69185,
+      "sha256": "5840b26bbc23dbe7108fc2bfe47d8488167bf172682d999afcb7a18d097c2fa4"
+    },
+    {
+      "path": "validation/secondary_source_data/eth_secondary.csv",
+      "size_bytes": 63823,
+      "sha256": "60e6167f79ae0b552cd8e384ece707a649b221994c428478adbca1f02c111e9c"
+    },
+    {
+      "path": "validation/secondary_source_data/sol_secondary.csv",
+      "size_bytes": 41917,
+      "sha256": "411df766ae6d2661e26ce534e3ec5bffa65013cd49243ea9271ea90cb3d879b4"
+    }
+  ],
+  "note": "The manifest freezes file identity by SHA-256 only; it does not copy data. Hashing covered whole-file bytes as expressly authorized and did not parse source rows."
+}

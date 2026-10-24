@@ -1,0 +1,17 @@
+{
+  "candidate_count": 15,
+  "total_count": 16,
+  "baseline_present": true,
+  "duplicate_ids": false,
+  "candidate_hash": "b1a47d122eb63f28eec3271acaba8f88afd5b20a67f60bf5f5056df6c1165e3d",
+  "candidate_lock_hash": "4b18556c6b85637dda92dd032e55a2bbfa4852658f0c448473bf58e8cbfb6eed",
+  "lock_payload_hash": "a13cccf581d2282560b05ca1a293e81a6811182498e2cb9705b76d45dc0afef4",
+  "lock_file_sha256": "4b18556c6b85637dda92dd032e55a2bbfa4852658f0c448473bf58e8cbfb6eed",
+  "computed_lock_hash": "a13cccf581d2282560b05ca1a293e81a6811182498e2cb9705b76d45dc0afef4",
+  "lock_hash_matches": true,
+  "registered_content_matches_current_specs_and_code": true,
+  "mutation_rejection_verified": true,
+  "registry_row_count": 23,
+  "validation_status": "PASS",
+  "lock_path": "reports\\ws5\\candidates.lock.json"
+}
