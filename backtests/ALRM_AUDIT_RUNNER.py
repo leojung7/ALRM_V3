@@ -18,6 +18,7 @@
 
 import os
 import zlib
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -27,18 +28,19 @@ SEED = 42
 # ============================================================
 # CONFIG
 # ============================================================
+ROOT_DIR = Path(__file__).resolve().parents[1]
 DATA_FILES = {
-    "SPX": r"C:\Model\ALRM_V2_GITHUB\data\raw_spx.csv",
-    "NDX": r"C:\Model\ALRM_V2_GITHUB\data\raw_ndx.csv",
-    "BTC": r"C:\Model\ALRM_V2_GITHUB\data\raw_btc.csv",
-    "ETH": r"C:\Model\ALRM_V2_GITHUB\data\raw_eth.csv",
-    "SOL": r"C:\Model\ALRM_V2_GITHUB\data\raw_sol.csv",
+    "SPX": ROOT_DIR / "data" / "raw_spx.csv",
+    "NDX": ROOT_DIR / "data" / "raw_ndx.csv",
+    "BTC": ROOT_DIR / "data" / "raw_btc.csv",
+    "ETH": ROOT_DIR / "data" / "raw_eth.csv",
+    "SOL": ROOT_DIR / "data" / "raw_sol.csv",
 }
 CRYPTO = {"BTC", "ETH", "SOL"}
-OUT_DIR = r"C:\Model\ALRM_V3\reports\walkforward"
+OUT_DIR = ROOT_DIR / "reports" / "walkforward"
 
 # --- cash rate: explicit and fail-closed (no silent 4% fallback) ---
-CASH_RATE_CSV = r"C:\Model\ALRM_V3\data\raw\us_3m_tbill.csv"      # use an ABSOLUTE path
+CASH_RATE_CSV = ROOT_DIR / "data" / "raw" / "us_3m_tbill.csv"
 CASH_RATE_UNITS = "percent"                      # "percent": 4.5 = 4.5%   |   "decimal": 0.045
 ALLOW_FLAT_RF_FALLBACK = False                   # True = use FLAT_RF if the file is missing (loud warning)
 FLAT_RF = 0.04
@@ -98,7 +100,7 @@ def load_close_clean(path, asset_name):
 
 def rf_series(index):
     """Annual effective risk-free yield (decimal) aligned to `index`."""
-    if CASH_RATE_CSV and os.path.exists(CASH_RATE_CSV):
+    if CASH_RATE_CSV and CASH_RATE_CSV.exists():
         c = pd.read_csv(CASH_RATE_CSV)
         low = {col.lower().strip(): col for col in c.columns}
         dcol = next((low[k] for k in ("date", "observation_date", "datetime") if k in low), c.columns[0])
@@ -168,6 +170,11 @@ def option_ac_v1(close, ppy, dma_win=200, vol_win=40, target_vol=0.20, floor=Non
     raw = (target_vol / vol).clip(upper=1)
     exp = np.where(close > dma, np.maximum(floor, raw), floor)
     return pd.Series(exp, index=close.index).fillna(floor)
+
+
+def voltarget_v1(close, ppy, vol_win=40, target_vol=0.20, max_exposure=1.0):
+    vol = close.pct_change().rolling(vol_win).std() * np.sqrt(ppy)
+    return (target_vol / vol).clip(upper=max_exposure).fillna(0.0)
 
 
 def blend_dma_oac(close, ppy):

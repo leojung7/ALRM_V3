@@ -100,7 +100,6 @@ def test_dma_v1():
 
     b = runner_dma_v1(
         close,
-        "BTC",
         365
     )
 
@@ -122,7 +121,6 @@ def test_option_ac_v1():
 
     b = runner_option_ac_v1(
         close,
-        "BTC",
         365
     )
 
@@ -144,7 +142,6 @@ def test_voltarget_v1():
 
     b = runner_voltarget_v1(
         close,
-        "BTC",
         365
     )
 
