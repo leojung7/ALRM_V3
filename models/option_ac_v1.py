@@ -7,7 +7,7 @@ def option_ac_v1(close, asset, ppy):
     VOL_WINDOW = 40
     VOL_TARGET = 0.20
     MAX_EXPOSURE = 1.0
-    BEAR_FLOOR = 0.25
+    BEAR_FLOOR = 0.10
 
     dma200 = close.rolling(
         DMA_WINDOW
