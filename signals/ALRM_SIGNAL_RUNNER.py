@@ -6,7 +6,8 @@
 # Production Model: OPTION_AC_V1
 # Shadow Model:     DMA_V1 (monitoring only; no capital)
 #
-# Assets: SPX, NDX, BTC, ETH, SOL
+# Core assets: SPX, NDX, BTC, ETH, SOL
+# Shadow-only asset: IWM
 #
 # Signal timing:
 #   Calculate using the latest completed daily close.
@@ -21,8 +22,9 @@
 
 import json
 import os
-from datetime import datetime, UTC
+from datetime import date, datetime, UTC
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -46,6 +48,11 @@ DATA_FILES = {
     "ETH": ROOT_DIR / "data" / "raw_eth.csv",
     "SOL": ROOT_DIR / "data" / "raw_sol.csv",
 }
+IWM_DATA_FILE = ROOT_DIR / "data" / "raw_iwm.csv"
+IWM_SHADOW_START_DATE = os.environ.get(
+    "ALRM_IWM_SHADOW_START_DATE",
+    "2026-10-23",
+).strip()
 
 # Optional UTC calendar date to exclude.
 # Set ALRM_EXCLUDE_BAR_DATE=YYYY-MM-DD in GitHub Actions.
@@ -74,6 +81,26 @@ CRYPTO = {"BTC", "ETH", "SOL"}
 
 PRODUCTION_MODEL = "OPTION_AC_V1"
 SHADOW_MODEL = "DMA_V1"
+EASTERN = ZoneInfo("America/New_York")
+
+
+def active_asset_files(now: datetime, iwm_start_date: str) -> dict:
+    assets = dict(DATA_FILES)
+    if not iwm_start_date:
+        return assets
+    try:
+        start_date = date.fromisoformat(iwm_start_date)
+    except ValueError as exc:
+        raise ValueError(
+            "ALRM_IWM_SHADOW_START_DATE must be a YYYY-MM-DD date"
+        ) from exc
+    if start_date.isoformat() != iwm_start_date:
+        raise ValueError(
+            "ALRM_IWM_SHADOW_START_DATE must be a YYYY-MM-DD date"
+        )
+    if now.astimezone(EASTERN).date() >= start_date:
+        assets["IWM"] = IWM_DATA_FILE
+    return assets
 
 
 # ============================================================
@@ -591,7 +618,10 @@ def main() -> None:
     print(f"UTC exclusion date: {EXCLUDE_BAR_DATE or '(disabled)'}")
     print("-" * 76)
 
-    for asset, path in DATA_FILES.items():
+    for asset, path in active_asset_files(
+        datetime.now(UTC),
+        IWM_SHADOW_START_DATE,
+    ).items():
 
         print(f"\n[ENGINE] Processing {asset}")
 

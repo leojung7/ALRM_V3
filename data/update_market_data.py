@@ -19,6 +19,7 @@ TICKERS = {
     "BTC-USD": "raw_btc.csv",
     "ETH-USD": "raw_eth.csv",
     "SOL-USD": "raw_sol.csv",
+    "IWM": "raw_iwm.csv",
 }
 
 

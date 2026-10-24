@@ -16,6 +16,7 @@ env:
   LOG_BRANCH: forward-log
   PYTHONUNBUFFERED: "1"
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  ALRM_IWM_SHADOW_START_DATE: "2026-10-23"
 
 jobs:
   alrm-v3:
@@ -150,6 +151,7 @@ jobs:
               "raw_btc.csv",
               "raw_eth.csv",
               "raw_sol.csv",
+              "raw_iwm.csv",
           ]
 
           errors = []
@@ -339,6 +341,7 @@ jobs:
           test -s "$GITHUB_WORKSPACE/data/raw_btc.csv"
           test -s "$GITHUB_WORKSPACE/data/raw_eth.csv"
           test -s "$GITHUB_WORKSPACE/data/raw_sol.csv"
+          test -s "$GITHUB_WORKSPACE/data/raw_iwm.csv"
 
           echo "SPX immediately before engine:"
           stat "$SPX"
@@ -403,6 +406,7 @@ jobs:
             data/raw_btc.csv
             data/raw_eth.csv
             data/raw_sol.csv
+            data/raw_iwm.csv
 
       # 11. COMMIT PERSISTENT LOGS
       - name: Commit forward logs
