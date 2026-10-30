@@ -1,0 +1,61 @@
+{
+  "timestamp": "2026-10-30 01:20:30 UTC",
+  "system": "ALRM_V3",
+  "version": "production-option-ac-shadow-dma",
+  "production_model": "OPTION_AC_V1",
+  "shadow_model": "DMA_V1",
+  "shadow_capital_authorized": false,
+  "signal_timing": "Latest completed daily close; intended for next execution session",
+  "assets": {
+    "SPX": {
+      "production_model": "OPTION_AC_V1",
+      "production_signal": "RISK_ON",
+      "production_exposure": 1.0,
+      "shadow_model": "DMA_V1",
+      "shadow_signal": "RISK_ON",
+      "shadow_exposure": 0.8488,
+      "shadow_capital_authorized": false,
+      "as_of": "2026-10-29"
+    },
+    "NDX": {
+      "production_model": "OPTION_AC_V1",
+      "production_signal": "RISK_ON",
+      "production_exposure": 1.0,
+      "shadow_model": "DMA_V1",
+      "shadow_signal": "RISK_ON",
+      "shadow_exposure": 0.7807,
+      "shadow_capital_authorized": false,
+      "as_of": "2026-10-29"
+    },
+    "BTC": {
+      "production_model": "OPTION_AC_V1",
+      "production_signal": "RISK_ON",
+      "production_exposure": 0.6491,
+      "shadow_model": "DMA_V1",
+      "shadow_signal": "RISK_ON",
+      "shadow_exposure": 0.6491,
+      "shadow_capital_authorized": false,
+      "as_of": "2026-10-28"
+    },
+    "ETH": {
+      "production_model": "OPTION_AC_V1",
+      "production_signal": "RISK_ON",
+      "production_exposure": 0.5825,
+      "shadow_model": "DMA_V1",
+      "shadow_signal": "RISK_ON",
+      "shadow_exposure": 0.5266,
+      "shadow_capital_authorized": false,
+      "as_of": "2026-10-28"
+    },
+    "SOL": {
+      "production_model": "OPTION_AC_V1",
+      "production_signal": "RISK_ON",
+      "production_exposure": 0.471,
+      "shadow_model": "DMA_V1",
+      "shadow_signal": "RISK_ON",
+      "shadow_exposure": 0.471,
+      "shadow_capital_authorized": false,
+      "as_of": "2026-10-28"
+    }
+  }
+}
