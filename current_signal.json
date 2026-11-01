@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-01 01:33:37 UTC",
+  "timestamp": "2026-11-01 01:47:23 UTC",
   "system": "ALRM_V3",
   "version": "production-option-ac-iwm-monitoring-matrix",
   "production_model": "OPTION_AC_V1",
@@ -7,7 +7,7 @@
   "shadow_capital_authorized": false,
   "status": "PARTIAL_STALE",
   "signals_actionable": false,
-  "runner_sha256": "c99e3221d4f8956af64e62f69ee3596d5637404f0146309e6a85bbe117d8933e",
+  "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd",
   "ALRM_IWM_SHADOW_START_DATE": "2026-10-25",
   "ALRM_FREEZE_DAY": null,
   "PERIOD_TYPE": "HISTORICAL",
@@ -61,7 +61,7 @@
       "stale_count": 0,
       "expected_as_of": "2026-10-30",
       "data_sha256": "c68c139ba9744d004c49efa680bfbbe11e3587ecc14b01cd0b3a0ec31ee3ed57",
-      "runner_sha256": "c99e3221d4f8956af64e62f69ee3596d5637404f0146309e6a85bbe117d8933e"
+      "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
     },
     "NDX": {
       "production_model": "OPTION_AC_V1",
@@ -84,7 +84,7 @@
       "stale_count": 0,
       "expected_as_of": "2026-10-30",
       "data_sha256": "810b8b84d9a8b8f1699d6caae3b45c51b98204de3bc9def92d4504653e55dc00",
-      "runner_sha256": "c99e3221d4f8956af64e62f69ee3596d5637404f0146309e6a85bbe117d8933e"
+      "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
     },
     "IWM": {
       "production_model": "OPTION_AC_V1",
@@ -106,8 +106,8 @@
       "signal_generation": "GENERATED",
       "stale_count": 0,
       "expected_as_of": "2026-10-30",
-      "data_sha256": "bbaeba722b73e13d7f984310946805677bf05e0319d9f65333c49de744df4549",
-      "runner_sha256": "c99e3221d4f8956af64e62f69ee3596d5637404f0146309e6a85bbe117d8933e"
+      "data_sha256": "102db23c90347548a2dfde819f627d688ee89819237f853c658560d0261f42f1",
+      "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
     },
     "BTC": {
       "production_model": "OPTION_AC_V1",
@@ -118,7 +118,7 @@
       "shadow_exposure": 0.5577,
       "shadow_capital_authorized": false,
       "asset_scope": "ALRM_V3",
-      "signals_actionable": true,
+      "signals_actionable": false,
       "iwm_voltarget_model": "",
       "iwm_voltarget_exposure": null,
       "monitoring_only": false,
@@ -129,8 +129,8 @@
       "signal_generation": "WITHHELD",
       "stale_count": 1,
       "expected_as_of": "2026-10-31",
-      "data_sha256": "19b4fc94105e18bf26a92c1eac9bd7b8808d3cfe2e08b5caad5690f72b3c1010",
-      "runner_sha256": "c99e3221d4f8956af64e62f69ee3596d5637404f0146309e6a85bbe117d8933e"
+      "data_sha256": "a7e1a64c170b593bf6dc788429d89cf03418fb7bb3622945991c1d9e116a5e03",
+      "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
     },
     "ETH": {
       "production_model": "OPTION_AC_V1",
@@ -141,7 +141,7 @@
       "shadow_exposure": 0.4172,
       "shadow_capital_authorized": false,
       "asset_scope": "ALRM_V3",
-      "signals_actionable": true,
+      "signals_actionable": false,
       "iwm_voltarget_model": "",
       "iwm_voltarget_exposure": null,
       "monitoring_only": false,
@@ -152,8 +152,8 @@
       "signal_generation": "WITHHELD",
       "stale_count": 1,
       "expected_as_of": "2026-10-31",
-      "data_sha256": "9a2dfdebc27d40272fef595560fadc0207c765ed84867a7fc7034a5d3dc63dc0",
-      "runner_sha256": "c99e3221d4f8956af64e62f69ee3596d5637404f0146309e6a85bbe117d8933e"
+      "data_sha256": "c9df9f88430b24c9ef562cedb65ca4980445680b56f4b69ede070ede9158af64",
+      "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
     },
     "SOL": {
       "production_model": "OPTION_AC_V1",
@@ -164,7 +164,7 @@
       "shadow_exposure": 0.3523,
       "shadow_capital_authorized": false,
       "asset_scope": "ALRM_V3",
-      "signals_actionable": true,
+      "signals_actionable": false,
       "iwm_voltarget_model": "",
       "iwm_voltarget_exposure": null,
       "monitoring_only": false,
@@ -175,8 +175,8 @@
       "signal_generation": "WITHHELD",
       "stale_count": 1,
       "expected_as_of": "2026-10-31",
-      "data_sha256": "25dc62be5a07b4a97943c9f011a6c48f4ccb8cd29ce0e93ab24b23c008f79b06",
-      "runner_sha256": "c99e3221d4f8956af64e62f69ee3596d5637404f0146309e6a85bbe117d8933e"
+      "data_sha256": "b018fc7291afb4f694917357ba2f6a0ee6e5b8e539d30f94f202889a11ea542b",
+      "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
     }
   }
 }
