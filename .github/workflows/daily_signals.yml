@@ -95,6 +95,22 @@ jobs:
           git ls-files '*spx*' || true
           git check-ignore -v data/raw_spx.csv || true
 
+      - name: Synchronize main before generating signal
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+
+          git fetch origin main
+
+          echo "Git status before main rebase:"
+          git status --short
+          echo "Unstaged changed files:"
+          git diff --name-only
+          echo "Staged changed files:"
+          git diff --cached --name-only
+
+          git rebase origin/main
+
       - name: Restore persistent forward history
         run: |
           set -euo pipefail
@@ -569,7 +585,4 @@ jobs:
           git config user.email \
             "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Update canonical current signal"
-
-          git fetch origin main
-          git rebase origin/main
           git push origin HEAD:refs/heads/main
