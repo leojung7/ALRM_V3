@@ -5,6 +5,7 @@
 #
 # Production Model: OPTION_AC_V1
 # Shadow Model:     DMA_V1 (monitoring only; no capital)
+# IWM Monitoring:   OPTION_AC_V1, DMA_V1, VOLTARGET_V1 (descriptive only)
 #
 # Assets: SPX, NDX, BTC, ETH, SOL
 #
@@ -20,13 +21,35 @@
 # ============================================================
 
 import json
+import hashlib
 import os
+import csv
+import sys
 from datetime import datetime, UTC
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from models.voltarget_v1 import voltarget_v1
+
+if __package__:
+    from .data_freshness import (
+        EASTERN,
+        Freshness,
+        check_freshness,
+        expected_data_as_of,
+    )
+else:
+    from data_freshness import (
+        EASTERN,
+        Freshness,
+        check_freshness,
+        expected_data_as_of,
+    )
 
 # ============================================================
 # PATHS
@@ -37,7 +60,8 @@ ROOT_DIR = CODE_DIR.parent
 
 OUTPUT_JSON = ROOT_DIR / "current_signal.json"
 LOG_DIR = ROOT_DIR / "logs"
-HISTORY_FILE = LOG_DIR / "signal_history.csv"
+HISTORY_FILE = LOG_DIR / "signal_history_v2.csv"
+LEGACY_HISTORY_FILE = LOG_DIR / "signal_history.csv"
 
 DATA_FILES = {
     "SPX": ROOT_DIR / "data" / "raw_spx.csv",
@@ -46,6 +70,12 @@ DATA_FILES = {
     "ETH": ROOT_DIR / "data" / "raw_eth.csv",
     "SOL": ROOT_DIR / "data" / "raw_sol.csv",
 }
+IWM_DATA_FILE = ROOT_DIR / "data" / "raw_iwm.csv"
+DEFAULT_IWM_SHADOW_START_DATE = "2026-10-25"
+IWM_SHADOW_START_DATE = os.environ.get(
+    "ALRM_IWM_SHADOW_START_DATE",
+    DEFAULT_IWM_SHADOW_START_DATE,
+).strip()
 
 # Optional UTC calendar date to exclude.
 # Set ALRM_EXCLUDE_BAR_DATE=YYYY-MM-DD in GitHub Actions.
@@ -74,6 +104,242 @@ CRYPTO = {"BTC", "ETH", "SOL"}
 
 PRODUCTION_MODEL = "OPTION_AC_V1"
 SHADOW_MODEL = "DMA_V1"
+IWM_MONITORING_MODELS = ("OPTION_AC_V1", "DMA_V1", "VOLTARGET_V1")
+IWM_MONITORING_DECISION = "OWNER_DECISION_009"
+
+
+def iwm_shadow_is_active(now: datetime, start_date: str) -> bool:
+    if not start_date:
+        return False
+    try:
+        start = pd.Timestamp(start_date).date()
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            "ALRM_IWM_SHADOW_START_DATE must be a valid YYYY-MM-DD date"
+        ) from exc
+    if start.isoformat() != start_date:
+        raise ValueError(
+            "ALRM_IWM_SHADOW_START_DATE must be a YYYY-MM-DD date"
+        )
+    return now.astimezone(EASTERN).date() >= start
+
+
+def parse_boundary_date(name: str, value: str) -> str | None:
+    if not value:
+        return None
+    try:
+        parsed = datetime.strptime(value, "%Y-%m-%d").date()
+    except ValueError as exc:
+        raise ValueError(f"{name} must be a YYYY-MM-DD date") from exc
+    if parsed.isoformat() != value:
+        raise ValueError(f"{name} must be a YYYY-MM-DD date")
+    return value
+
+
+def classify_period(now: datetime, freeze_day: str | None) -> str:
+    if freeze_day is None:
+        return "HISTORICAL"
+    freeze_date = datetime.strptime(freeze_day, "%Y-%m-%d").date()
+    return (
+        "FORWARD"
+        if now.astimezone(EASTERN).date() > freeze_date
+        else "HISTORICAL"
+    )
+
+
+def governance_hash(iwm_start_date: str | None, freeze_day: str | None) -> str:
+    inputs = {
+        "ALRM_IWM_SHADOW_START_DATE": iwm_start_date,
+        "ALRM_FREEZE_DAY": freeze_day,
+    }
+    canonical = json.dumps(inputs, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def enforce_boundary_immutability(
+    history_path: Path,
+    iwm_start_date: str | None,
+    freeze_day: str | None,
+) -> None:
+    if not history_path.is_file():
+        return
+    history = pd.read_csv(history_path)
+    for column, current in (
+        ("ALRM_IWM_SHADOW_START_DATE", iwm_start_date),
+        ("ALRM_FREEZE_DAY", freeze_day),
+    ):
+        if column not in history.columns:
+            continue
+        recorded = {
+            str(value).strip()
+            for value in history[column].dropna()
+            if str(value).strip()
+            and str(value).strip() != "UNKNOWN_PRE_SCHEMA"
+        }
+        if len(recorded) > 1:
+            raise RuntimeError(
+                f"Recorded boundary {column} is inconsistent in signal history"
+            )
+        if recorded and current != next(iter(recorded)):
+            raise RuntimeError(
+                f"{column} is immutable after first activation; "
+                f"recorded={next(iter(recorded))!r}, configured={current!r}"
+            )
+
+
+def update_global_freshness_status(
+    output: dict,
+    asset: str,
+    freshness_status: str,
+) -> None:
+    if asset == "IWM":
+        return
+    if freshness_status == "STALE_FIRST":
+        output["status"] = "PARTIAL_STALE"
+        output["signals_actionable"] = False
+    elif freshness_status == "BEAR_FLOOR" and output["status"] == "OK":
+        output["status"] = "BEAR_FLOOR_OVERRIDE"
+
+
+def previous_valid_exposures(asset: str, history_path: Path) -> tuple[float, float]:
+    if not history_path.is_file():
+        raise RuntimeError(
+            f"Cannot carry forward {asset}: no prior signal history exists"
+        )
+    history = pd.read_csv(history_path)
+    required = {"asset", "production_exposure", "shadow_exposure"}
+    missing = required - set(history.columns)
+    if missing:
+        raise RuntimeError(
+            f"Cannot carry forward {asset}: history is missing columns "
+            f"{sorted(missing)}"
+        )
+    records = history[history["asset"] == asset]
+    for _, row in records.iloc[::-1].iterrows():
+        production = pd.to_numeric(row["production_exposure"], errors="coerce")
+        shadow = pd.to_numeric(row["shadow_exposure"], errors="coerce")
+        if np.isfinite(production) and np.isfinite(shadow):
+            return float(production), float(shadow)
+    raise RuntimeError(
+        f"Cannot carry forward {asset}: no prior valid exposure pair exists"
+    )
+
+
+def stale_carry_forward(asset: str, history_path: Path) -> dict:
+    production, shadow = previous_valid_exposures(asset, history_path)
+    return {
+        "production_exposure": production,
+        "shadow_exposure": shadow,
+        "state": "STALE",
+        "signal_generation": "WITHHELD",
+        "production_signal": "MISSING",
+        "shadow_signal": "MISSING",
+    }
+
+
+SIGNAL_HISTORY_COLUMNS = [
+    "timestamp", "asset", "production_model", "production_signal",
+    "production_exposure", "shadow_model", "shadow_signal",
+    "shadow_exposure", "asset_scope", "as_of", "freshness_status", "state",
+    "signal_generation", "stale_count", "expected_as_of", "data_sha256",
+    "runner_sha256", "ALRM_IWM_SHADOW_START_DATE", "ALRM_FREEZE_DAY",
+    "PERIOD_TYPE", "governance_hash", "iwm_voltarget_model",
+    "iwm_voltarget_exposure", "iwm_option_ac_sha256", "iwm_dma_sha256",
+    "iwm_voltarget_sha256", "monitoring_only", "owner_decision",
+]
+
+LEGACY_SIGNAL_HISTORY_COLUMNS = [
+    "timestamp", "asset", "production_model", "production_signal",
+    "production_exposure", "shadow_model", "shadow_signal",
+    "shadow_exposure", "as_of",
+]
+
+
+def ensure_signal_history_file(history_path: Path) -> None:
+    history_path.parent.mkdir(parents=True, exist_ok=True)
+    if history_path.is_file() and history_path.stat().st_size > 0:
+        return
+
+    temporary_path = history_path.with_name(history_path.name + ".tmp")
+    pd.DataFrame(columns=SIGNAL_HISTORY_COLUMNS).to_csv(
+        temporary_path,
+        index=False,
+    )
+    os.replace(temporary_path, history_path)
+
+
+def history_contains_asset(history_path: Path, asset: str) -> bool:
+    if not history_path.is_file():
+        return False
+    with history_path.open("r", newline="", encoding="utf-8") as history_file:
+        reader = csv.DictReader(history_file)
+        if not reader.fieldnames or "asset" not in reader.fieldnames:
+            raise RuntimeError(
+                f"Signal history is missing the asset column: {history_path}"
+            )
+        return any(row.get("asset") == asset for row in reader)
+
+
+def upgrade_history_schema(history_path: Path) -> None:
+    if not history_path.is_file():
+        return
+    with history_path.open("r", newline="", encoding="utf-8") as existing:
+        old_columns = next(csv.reader(existing), [])
+    if old_columns == SIGNAL_HISTORY_COLUMNS:
+        return
+    if not old_columns or not set(old_columns) <= set(SIGNAL_HISTORY_COLUMNS):
+        raise RuntimeError(
+            "Existing signal_history_v2.csv has an incompatible schema"
+        )
+    archive_name = (
+        "signal_history_v2_pre_iwm_matrix.csv"
+        if "ALRM_IWM_SHADOW_START_DATE" in old_columns
+        else "signal_history_v2_pre_directive.csv"
+    )
+    archive_path = history_path.with_name(archive_name)
+    original_bytes = history_path.read_bytes()
+    if archive_path.exists() and archive_path.read_bytes() != original_bytes:
+        raise RuntimeError(
+            f"Existing pre-directive archive does not match source: {archive_path}"
+        )
+    if not archive_path.exists():
+        archive_path.write_bytes(original_bytes)
+    history = pd.read_csv(history_path)
+    for column in SIGNAL_HISTORY_COLUMNS:
+        if column not in history:
+            if column == "state":
+                history[column] = history.get(
+                    "freshness_status", pd.Series("", index=history.index)
+                ).map({
+                    "FRESH": "ACTIVE",
+                    "BEAR_FLOOR": "BEAR_FLOOR",
+                    "FAIL_CLOSED": "STALE",
+                }).fillna("LEGACY_UNVERIFIED")
+            elif column == "signal_generation":
+                history[column] = "LEGACY_UNVERIFIED"
+            elif column in {
+                "ALRM_IWM_SHADOW_START_DATE",
+                "ALRM_FREEZE_DAY",
+                "governance_hash",
+            }:
+                history[column] = "UNKNOWN_PRE_SCHEMA"
+            elif column == "PERIOD_TYPE":
+                history[column] = "HISTORICAL"
+            else:
+                history[column] = ""
+    exposure_columns = ("production_exposure", "shadow_exposure")
+    for column in exposure_columns:
+        history[column] = history[column].where(
+            history[column].notna(),
+            "UNKNOWN_PRE_SCHEMA",
+        )
+    history = history[SIGNAL_HISTORY_COLUMNS]
+    history_path.with_name(history_path.name + ".tmp").write_text(
+        history.to_csv(index=False),
+        encoding="utf-8",
+        newline="",
+    )
+    os.replace(history_path.with_name(history_path.name + ".tmp"), history_path)
 
 
 # ============================================================
@@ -349,7 +615,7 @@ def dma_v1(
     trend = pd.concat(
         scores,
         axis=1,
-    ).mean(axis=1)
+    ).mean(axis=1, skipna=False)
 
     volatility = (
         close.pct_change()
@@ -446,6 +712,18 @@ def option_ac_v1(
     )
 
 
+def iwm_monitoring_exposures(
+    close: pd.Series,
+    ppy: int,
+) -> dict[str, float]:
+    """Calculate the authorized IWM monitoring matrix without routing."""
+    return {
+        "OPTION_AC_V1": float(option_ac_v1(close, ppy).iloc[-1]),
+        "DMA_V1": float(dma_v1(close, ppy).iloc[-1]),
+        "VOLTARGET_V1": float(voltarget_v1(close, "IWM", ppy).iloc[-1]),
+    }
+
+
 # ============================================================
 # SIGNAL LABELS
 # ============================================================
@@ -476,6 +754,9 @@ def append_signal_history(
     )
 
     rows = []
+    model_files = output.get("iwm_monitoring_matrix", {}).get(
+        "model_files", {}
+    )
 
     for asset, data in output["assets"].items():
         rows.append({
@@ -487,12 +768,40 @@ def append_signal_history(
             "shadow_model": data["shadow_model"],
             "shadow_signal": data["shadow_signal"],
             "shadow_exposure": data["shadow_exposure"],
+            "asset_scope": data["asset_scope"],
             "as_of": data["as_of"],
+            "freshness_status": data["freshness_status"],
+            "state": data["state"],
+            "signal_generation": data["signal_generation"],
+            "stale_count": data["stale_count"],
+            "expected_as_of": data["expected_as_of"],
+            "data_sha256": data["data_sha256"],
+            "runner_sha256": data["runner_sha256"],
+            "ALRM_IWM_SHADOW_START_DATE":
+                output["ALRM_IWM_SHADOW_START_DATE"] or "",
+            "ALRM_FREEZE_DAY": output["ALRM_FREEZE_DAY"] or "",
+            "PERIOD_TYPE": output["PERIOD_TYPE"],
+            "governance_hash": output["governance_hash"],
+            "iwm_voltarget_model": data.get("iwm_voltarget_model", ""),
+            "iwm_voltarget_exposure":
+                data.get("iwm_voltarget_exposure", ""),
+            "iwm_option_ac_sha256":
+                model_files.get("OPTION_AC_V1", {}).get("sha256", "")
+                if asset == "IWM" else "",
+            "iwm_dma_sha256":
+                model_files.get("DMA_V1", {}).get("sha256", "")
+                if asset == "IWM" else "",
+            "iwm_voltarget_sha256":
+                model_files.get("VOLTARGET_V1", {}).get("sha256", "")
+                if asset == "IWM" else "",
+            "monitoring_only": data.get("monitoring_only", False),
+            "owner_decision": data.get("owner_decision", ""),
         })
 
-    df = pd.DataFrame(rows)
+    df = pd.DataFrame(rows, columns=SIGNAL_HISTORY_COLUMNS)
 
     if HISTORY_FILE.exists():
+        upgrade_history_schema(HISTORY_FILE)
         df.to_csv(
             HISTORY_FILE,
             mode="a",
@@ -502,6 +811,42 @@ def append_signal_history(
     else:
         df.to_csv(
             HISTORY_FILE,
+            index=False,
+        )
+
+    legacy_rows = [
+        {
+            "timestamp": timestamp,
+            "asset": asset,
+            "production_model": data["production_model"],
+            "production_signal": data["production_signal"],
+            "production_exposure": data["production_exposure"],
+            "shadow_model": data["shadow_model"],
+            "shadow_signal": data["shadow_signal"],
+            "shadow_exposure": data["shadow_exposure"],
+            "as_of": data["as_of"] or "",
+        }
+        for asset, data in output["assets"].items()
+    ]
+    legacy_df = pd.DataFrame(
+        legacy_rows,
+        columns=LEGACY_SIGNAL_HISTORY_COLUMNS,
+    )
+    if LEGACY_HISTORY_FILE.exists():
+        legacy_columns = list(pd.read_csv(LEGACY_HISTORY_FILE, nrows=0).columns)
+        if legacy_columns != LEGACY_SIGNAL_HISTORY_COLUMNS:
+            raise RuntimeError(
+                "Existing signal_history.csv has an incompatible schema"
+            )
+        legacy_df.to_csv(
+            LEGACY_HISTORY_FILE,
+            mode="a",
+            index=False,
+            header=False,
+        )
+    else:
+        legacy_df.to_csv(
+            LEGACY_HISTORY_FILE,
             index=False,
         )
 
@@ -560,19 +905,58 @@ def write_json_atomic(
 
 def main() -> None:
 
-    timestamp = datetime.now(
-        UTC
-    ).strftime(
-        "%Y-%m-%d %H:%M:%S UTC"
+    now = datetime.now(UTC)
+    timestamp = now.strftime("%Y-%m-%d %H:%M:%S UTC")
+    runner_sha256 = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    iwm_start = parse_boundary_date(
+        "ALRM_IWM_SHADOW_START_DATE",
+        IWM_SHADOW_START_DATE,
     )
+    freeze_day = parse_boundary_date(
+        "ALRM_FREEZE_DAY",
+        os.environ.get("ALRM_FREEZE_DAY", "").strip(),
+    )
+    ensure_signal_history_file(HISTORY_FILE)
+    enforce_boundary_immutability(HISTORY_FILE, iwm_start, freeze_day)
+    period_type = classify_period(now, freeze_day)
+    boundary_hash = governance_hash(iwm_start, freeze_day)
+    iwm_model_files = {
+        name: {
+            "path": f"models/{filename}",
+            "sha256": hashlib.sha256(
+                (ROOT_DIR / "models" / filename).read_bytes()
+            ).hexdigest(),
+        }
+        for name, filename in (
+            ("OPTION_AC_V1", "option_ac_v1.py"),
+            ("DMA_V1", "dma_v1.py"),
+            ("VOLTARGET_V1", "voltarget_v1.py"),
+        )
+    }
 
     output = {
         "timestamp": timestamp,
         "system": "ALRM_V3",
-        "version": "production-option-ac-shadow-dma",
+        "version": "production-option-ac-iwm-monitoring-matrix",
         "production_model": PRODUCTION_MODEL,
         "shadow_model": SHADOW_MODEL,
         "shadow_capital_authorized": False,
+        "status": "OK",
+        "signals_actionable": True,
+        "runner_sha256": runner_sha256,
+        "ALRM_IWM_SHADOW_START_DATE": iwm_start,
+        "ALRM_FREEZE_DAY": freeze_day,
+        "PERIOD_TYPE": period_type,
+        "governance_hash": boundary_hash,
+        "iwm_monitoring_matrix": {
+            "models": list(IWM_MONITORING_MODELS),
+            "owner_decision": IWM_MONITORING_DECISION,
+            "model_files": iwm_model_files,
+            "monitoring_only": True,
+            "capital_authorized": False,
+            "production_routing": False,
+            "parameter_changes": False,
+        },
         "signal_timing": (
             "Latest completed daily close; "
             "intended for next execution session"
@@ -589,14 +973,49 @@ def main() -> None:
     print("Shadow:     DMA_V1 (no capital)")
     print(f"Repository root: {ROOT_DIR}")
     print(f"UTC exclusion date: {EXCLUDE_BAR_DATE or '(disabled)'}")
+    print(f"IWM shadow start date: {IWM_SHADOW_START_DATE or '(not activated)'}")
     print("-" * 76)
 
-    for asset, path in DATA_FILES.items():
+    assets_to_process = dict(DATA_FILES)
+    if iwm_shadow_is_active(now, iwm_start or ""):
+        assets_to_process["IWM"] = IWM_DATA_FILE
+
+    for asset, path in assets_to_process.items():
 
         print(f"\n[ENGINE] Processing {asset}")
 
-        from pathlib import Path
-        import os
+        if asset == "IWM" and not path.is_file():
+            expected = expected_data_as_of(asset, now)
+            missing = Freshness("STALE_FIRST", 1, expected)
+            carried = stale_carry_forward(asset, HISTORY_FILE)
+            output["assets"][asset] = {
+                "production_model": PRODUCTION_MODEL,
+                "production_signal": carried["production_signal"],
+                "production_exposure": carried["production_exposure"],
+                "shadow_model": SHADOW_MODEL,
+                "shadow_signal": carried["shadow_signal"],
+                "shadow_exposure": carried["shadow_exposure"],
+                "shadow_capital_authorized": False,
+                "asset_scope": "IWM_SHADOW_ONLY",
+                "signals_actionable": False,
+                "iwm_voltarget_model": "VOLTARGET_V1",
+                "iwm_voltarget_exposure": None,
+                "monitoring_only": True,
+                "owner_decision": IWM_MONITORING_DECISION,
+                "as_of": None,
+                "freshness_status": missing.status,
+                "state": carried["state"],
+                "signal_generation": carried["signal_generation"],
+                "stale_count": missing.stale_count,
+                "expected_as_of": missing.expected_as_of.isoformat(),
+                "data_sha256": None,
+                "runner_sha256": runner_sha256,
+            }
+            print(
+                "[FRESHNESS] IWM: input file unavailable; "
+                "shadow signals withheld"
+            )
+            continue
 
         print("\n========== SPX PATH DIAGNOSTICS ==========")
         print("Working directory:", os.getcwd())
@@ -617,26 +1036,75 @@ def main() -> None:
         print("==========================================\n")
 
         close = load_close(path)
+        as_of = close.index[-1].strftime("%Y-%m-%d")
+        freshness = check_freshness(asset, as_of, now)
+        data_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+        update_global_freshness_status(
+            output,
+            asset,
+            freshness.status,
+        )
 
         ppy = 365 if asset in CRYPTO else 252
-
-        production_series = option_ac_v1(
-            close,
-            ppy,
+        iwm_bootstrap = (
+            asset == "IWM"
+            and not history_contains_asset(HISTORY_FILE, "IWM")
         )
+        if iwm_bootstrap:
+            print(
+                "[BOOTSTRAP] IWM: no prior IWM history; "
+                "generating the initial monitoring record"
+            )
 
-        shadow_series = dma_v1(
-            close,
-            ppy,
-        )
+        if freshness.status == "STALE_FIRST" and not iwm_bootstrap:
+            carried = stale_carry_forward(asset, HISTORY_FILE)
+            update_global_freshness_status(output, asset, freshness.status)
+            output["assets"][asset] = {
+                "production_model": PRODUCTION_MODEL,
+                "production_signal": carried["production_signal"],
+                "production_exposure": carried["production_exposure"],
+                "shadow_model": SHADOW_MODEL,
+                "shadow_signal": carried["shadow_signal"],
+                "shadow_exposure": carried["shadow_exposure"],
+                "shadow_capital_authorized": False,
+                "asset_scope": "IWM_SHADOW_ONLY" if asset == "IWM" else "ALRM_V3",
+                "signals_actionable": asset != "IWM",
+                "iwm_voltarget_model":
+                    "VOLTARGET_V1" if asset == "IWM" else "",
+                "iwm_voltarget_exposure": None,
+                "monitoring_only": asset == "IWM",
+                "owner_decision":
+                    IWM_MONITORING_DECISION if asset == "IWM" else "",
+                "as_of": as_of,
+                "freshness_status": freshness.status,
+                "state": carried["state"],
+                "signal_generation": carried["signal_generation"],
+                "stale_count": freshness.stale_count,
+                "expected_as_of": freshness.expected_as_of.isoformat(),
+                "data_sha256": data_sha256,
+                "runner_sha256": runner_sha256,
+            }
+            print(
+                f"[FRESHNESS] {asset}: stale_count={freshness.stale_count}; "
+                "new signals withheld"
+            )
+            continue
 
-        prod_value = float(
-            production_series.iloc[-1]
-        )
-
-        shadow_value = float(
-            shadow_series.iloc[-1]
-        )
+        if freshness.status == "BEAR_FLOOR":
+            prod_value = OAC_FLOOR
+            shadow_value = OAC_FLOOR
+            voltarget_value = None
+        elif asset == "IWM":
+            matrix = iwm_monitoring_exposures(close, ppy)
+            prod_value = matrix["OPTION_AC_V1"]
+            shadow_value = matrix["DMA_V1"]
+            voltarget_value = matrix["VOLTARGET_V1"]
+        else:
+            production_series = option_ac_v1(close, ppy)
+            shadow_series = dma_v1(close, ppy)
+            prod_value = float(production_series.iloc[-1])
+            shadow_value = float(shadow_series.iloc[-1])
+            voltarget_value = None
 
         if not (
             np.isfinite(prod_value)
@@ -652,10 +1120,6 @@ def main() -> None:
 
         shadow_value = float(
             np.clip(shadow_value, 0.0, 1.0)
-        )
-
-        as_of = close.index[-1].strftime(
-            "%Y-%m-%d"
         )
 
         output["assets"][asset] = {
@@ -676,17 +1140,51 @@ def main() -> None:
                 4,
             ),
             "shadow_capital_authorized": False,
+            "asset_scope": "IWM_SHADOW_ONLY" if asset == "IWM" else "ALRM_V3",
+            "signals_actionable": asset != "IWM",
+            "iwm_voltarget_model":
+                "VOLTARGET_V1" if asset == "IWM" else "",
+            "iwm_voltarget_exposure": (
+                round(voltarget_value, 4)
+                if voltarget_value is not None
+                else None
+            ),
+            "monitoring_only": asset == "IWM",
+            "owner_decision":
+                IWM_MONITORING_DECISION if asset == "IWM" else "",
             "as_of": as_of,
+            "freshness_status": freshness.status,
+            "state": "BOOTSTRAP" if iwm_bootstrap else "ACTIVE",
+            "signal_generation":
+                "BOOTSTRAP" if iwm_bootstrap else "GENERATED",
+            "stale_count": freshness.stale_count,
+            "expected_as_of": freshness.expected_as_of.isoformat(),
+            "data_sha256": data_sha256,
+            "runner_sha256": runner_sha256,
         }
 
-        print(
-            f"{asset:<4} | "
-            f"As-of={as_of} | "
-            f"Prod={prod_value:.4f} "
-            f"({signal_label(prod_value):<8}) | "
-            f"Shadow={shadow_value:.4f} "
-            f"({signal_label(shadow_value)})"
-        )
+        if asset == "IWM":
+            voltarget_text = (
+                f"{voltarget_value:.4f}"
+                if voltarget_value is not None
+                else "unavailable"
+            )
+            print(
+                f"IWM  | As-of={as_of} | MONITORING ONLY | "
+                f"OPTION_AC_V1={prod_value:.4f} | "
+                f"DMA_V1={shadow_value:.4f} | "
+                f"VOLTARGET_V1={voltarget_text} | "
+                "no capital / no routing"
+            )
+        else:
+            print(
+                f"{asset:<4} | "
+                f"As-of={as_of} | "
+                f"Prod={prod_value:.4f} "
+                f"({signal_label(prod_value):<8}) | "
+                f"Shadow={shadow_value:.4f} "
+                f"({signal_label(shadow_value)})"
+            )
 
     write_json_atomic(
         OUTPUT_JSON,

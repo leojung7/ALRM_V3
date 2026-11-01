@@ -1,0 +1,266 @@
+import hashlib
+import json
+import sys
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT))
+
+from models.dma_v1 import dma_v1
+from models.option_ac_v1 import option_ac_v1
+from models.voltarget_v1 import voltarget_v1
+from reports import SHADOW_MONITOR_REPORT as monitor_report
+from signals import ALRM_SIGNAL_RUNNER as live_runner
+from signals.data_freshness import Freshness
+
+
+def test_iwm_matrix_uses_frozen_models_without_changing_certified_parameters():
+    rng = np.random.default_rng(219)
+    close = pd.Series(
+        100 * np.cumprod(1 + rng.normal(0.0003, 0.012, 900)),
+        index=pd.date_range("2020-01-01", periods=900, freq="D"),
+    )
+
+    matrix = live_runner.iwm_monitoring_exposures(close, 252)
+
+    assert set(matrix) == {"OPTION_AC_V1", "DMA_V1", "VOLTARGET_V1"}
+    assert np.isclose(
+        matrix["OPTION_AC_V1"],
+        option_ac_v1(close, "IWM", 252).iloc[-1],
+    )
+    assert np.isclose(matrix["DMA_V1"], dma_v1(close, "IWM", 252).iloc[-1])
+    assert np.isclose(
+        matrix["VOLTARGET_V1"],
+        voltarget_v1(close, "IWM", 252).iloc[-1],
+    )
+    assert live_runner.OAC_FLOOR == 0.10
+    assert live_runner.PRODUCTION_MODEL == "OPTION_AC_V1"
+    assert live_runner.SHADOW_MODEL == "DMA_V1"
+    assert live_runner.IWM_MONITORING_MODELS == (
+        "OPTION_AC_V1",
+        "DMA_V1",
+        "VOLTARGET_V1",
+    )
+
+
+def test_first_iwm_run_without_history_generates_bootstrap_record(
+    tmp_path,
+    monkeypatch,
+    capsys,
+):
+    fixed_now = datetime(2026, 10, 31, 18, 30, tzinfo=timezone.utc)
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return fixed_now if tz else fixed_now.replace(tzinfo=None)
+
+    data_files = {}
+    dates = pd.date_range("2020-01-01", periods=900, freq="D")
+    rng = np.random.default_rng(42)
+    for asset in ("SPX", "NDX", "BTC", "ETH", "SOL", "IWM"):
+        path = tmp_path / f"raw_{asset.lower()}.csv"
+        close = 100 * np.cumprod(1 + rng.normal(0.0002, 0.01, len(dates)))
+        pd.DataFrame({
+            "Date": dates.strftime("%Y-%m-%d"),
+            "Close": close,
+        }).to_csv(path, index=False)
+        if asset != "IWM":
+            data_files[asset] = path
+
+    history_path = tmp_path / "logs" / "signal_history_v2.csv"
+    monkeypatch.setattr(live_runner, "datetime", FixedDateTime)
+    monkeypatch.setattr(live_runner, "HISTORY_FILE", history_path)
+    monkeypatch.setattr(
+        live_runner, "LEGACY_HISTORY_FILE",
+        tmp_path / "logs" / "signal_history.csv",
+    )
+    monkeypatch.setattr(live_runner, "LOG_DIR", tmp_path / "logs")
+    monkeypatch.setattr(live_runner, "OUTPUT_JSON", tmp_path / "current_signal.json")
+    monkeypatch.setattr(live_runner, "DATA_FILES", data_files)
+    monkeypatch.setattr(live_runner, "IWM_DATA_FILE", tmp_path / "raw_iwm.csv")
+
+    def freshness(asset, _as_of, _now):
+        if asset == "IWM":
+            return Freshness("STALE_FIRST", 1, date(2026, 10, 30))
+        return Freshness("FRESH", 0, date(2026, 10, 28))
+
+    monkeypatch.setattr(live_runner, "check_freshness", freshness)
+    live_runner.main()
+
+    output = json.loads((tmp_path / "current_signal.json").read_text())
+    iwm_output = output["assets"]["IWM"]
+    assert iwm_output["signal_generation"] == "BOOTSTRAP"
+    assert iwm_output["freshness_status"] == "STALE_FIRST"
+    assert np.isfinite(iwm_output["production_exposure"])
+    assert np.isfinite(iwm_output["shadow_exposure"])
+    assert np.isfinite(iwm_output["iwm_voltarget_exposure"])
+    history = pd.read_csv(history_path)
+    iwm_history = history[history["asset"] == "IWM"]
+    assert len(iwm_history) == 1
+    assert iwm_history.iloc[0]["signal_generation"] == "BOOTSTRAP"
+    assert "[BOOTSTRAP] IWM: no prior IWM history" in capsys.readouterr().out
+
+
+def test_iwm_monitor_files_match_frozen_model_hashes():
+    expected = {
+        "option_ac_v1.py":
+            "8453a1d2da028f9c9e8b24e0f8ed98019d2b4c62690991f8595ddcca626865e0",
+        "dma_v1.py":
+            "d38bb36cfdfb42292dc1bd80ad79f1d76c36ac514cf3bacb18a453268cc6f84f",
+        "voltarget_v1.py":
+            "09e30b89ccd314d503061c36a7ca8b429394405a037cd9390771f52eea7790f6",
+    }
+    for filename, digest in expected.items():
+        source = PROJECT_ROOT / "models" / filename
+        assert hashlib.sha256(source.read_bytes()).hexdigest() == digest
+
+
+def test_iwm_history_persists_voltarget_exposure_as_monitoring_only(
+    tmp_path,
+    monkeypatch,
+):
+    history_path = tmp_path / "signal_history_v2.csv"
+    legacy_path = tmp_path / "signal_history.csv"
+    monkeypatch.setattr(live_runner, "HISTORY_FILE", history_path)
+    monkeypatch.setattr(live_runner, "LEGACY_HISTORY_FILE", legacy_path)
+    output = {
+        "assets": {
+            "IWM": {
+                "production_model": "OPTION_AC_V1",
+                "production_signal": "RISK_ON",
+                "production_exposure": 0.41,
+                "shadow_model": "DMA_V1",
+                "shadow_signal": "RISK_ON",
+                "shadow_exposure": 0.52,
+                "iwm_voltarget_model": "VOLTARGET_V1",
+                "iwm_voltarget_exposure": 0.63,
+                "monitoring_only": True,
+                "owner_decision": "OWNER_DECISION_009",
+                "asset_scope": "IWM_SHADOW_ONLY",
+                "as_of": "2026-10-23",
+                "freshness_status": "FRESH",
+                "state": "ACTIVE",
+                "signal_generation": "GENERATED",
+                "stale_count": 0,
+                "expected_as_of": "2026-10-23",
+                "data_sha256": "data-hash",
+                "runner_sha256": "runner-hash",
+            }
+        },
+        "ALRM_IWM_SHADOW_START_DATE": "2026-10-25",
+        "ALRM_FREEZE_DAY": None,
+        "PERIOD_TYPE": "HISTORICAL",
+        "governance_hash": "governance-hash",
+        "iwm_monitoring_matrix": {
+            "model_files": {
+                "OPTION_AC_V1": {"sha256": "oac-hash"},
+                "DMA_V1": {"sha256": "dma-hash"},
+                "VOLTARGET_V1": {"sha256": "vt-hash"},
+            }
+        },
+    }
+
+    live_runner.append_signal_history("2026-10-23 20:00:00 UTC", output)
+
+    recorded = pd.read_csv(history_path).iloc[0]
+    assert recorded["iwm_voltarget_model"] == "VOLTARGET_V1"
+    assert recorded["iwm_voltarget_exposure"] == 0.63
+    assert recorded["monitoring_only"]
+    assert recorded["owner_decision"] == "OWNER_DECISION_009"
+    assert recorded["iwm_option_ac_sha256"] == "oac-hash"
+    assert recorded["iwm_dma_sha256"] == "dma-hash"
+    assert recorded["iwm_voltarget_sha256"] == "vt-hash"
+    assert "iwm_voltarget_exposure" not in pd.read_csv(legacy_path).columns
+
+
+def test_iwm_history_schema_upgrade_preserves_previous_v2_bytes(tmp_path):
+    history_path = tmp_path / "signal_history_v2.csv"
+    previous = pd.DataFrame([{
+        "timestamp": "2026-10-22 20:00:00 UTC",
+        "asset": "IWM",
+        "production_model": "OPTION_AC_V1",
+        "production_signal": "RISK_ON",
+        "production_exposure": 0.4,
+        "shadow_model": "DMA_V1",
+        "shadow_signal": "RISK_ON",
+        "shadow_exposure": 0.5,
+        "asset_scope": "IWM_SHADOW_ONLY",
+        "as_of": "2026-10-22",
+        "freshness_status": "FRESH",
+        "state": "ACTIVE",
+        "signal_generation": "GENERATED",
+        "stale_count": 0,
+        "expected_as_of": "2026-10-22",
+        "data_sha256": "data-hash",
+        "runner_sha256": "runner-hash",
+        "ALRM_IWM_SHADOW_START_DATE": "2026-10-25",
+        "ALRM_FREEZE_DAY": "",
+        "PERIOD_TYPE": "HISTORICAL",
+        "governance_hash": "governance-hash",
+    }])
+    previous.to_csv(history_path, index=False)
+    previous_bytes = history_path.read_bytes()
+
+    live_runner.upgrade_history_schema(history_path)
+
+    archived = tmp_path / "signal_history_v2_pre_iwm_matrix.csv"
+    assert archived.read_bytes() == previous_bytes
+    migrated = pd.read_csv(history_path)
+    assert list(migrated.columns) == live_runner.SIGNAL_HISTORY_COLUMNS
+    assert pd.isna(migrated.iloc[0]["iwm_voltarget_exposure"])
+
+
+def test_monitor_report_includes_iwm_voltarget_descriptively(tmp_path, monkeypatch):
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    history_path = tmp_path / "signal_history_v2.csv"
+    pd.DataFrame([{
+        "timestamp": now,
+        "asset": "IWM",
+        "asset_scope": "IWM_SHADOW_ONLY",
+        "freshness_status": "FRESH",
+        "production_exposure": 0.41,
+        "shadow_exposure": 0.52,
+        "iwm_voltarget_exposure": 0.63,
+        "iwm_voltarget_model": "VOLTARGET_V1",
+        "iwm_option_ac_sha256": "oac-hash",
+        "iwm_dma_sha256": "dma-hash",
+        "iwm_voltarget_sha256": "vt-hash",
+        "monitoring_only": True,
+        "owner_decision": "OWNER_DECISION_009",
+        "production_signal": "RISK_ON",
+        "shadow_signal": "RISK_ON",
+    }]).to_csv(history_path, index=False)
+
+    output_dir = tmp_path / "report"
+    monkeypatch.setattr(monitor_report, "HISTORY_FILE", history_path)
+    monkeypatch.setattr(
+        monitor_report,
+        "LEGACY_HISTORY_FILE",
+        tmp_path / "missing_legacy.csv",
+    )
+    monkeypatch.setattr(monitor_report, "OUTPUT_DIR", output_dir)
+    monkeypatch.setattr(
+        monitor_report,
+        "OUTPUT_FILE",
+        output_dir / "latest_report.csv",
+    )
+
+    monitor_report.build_report()
+    result = pd.read_csv(output_dir / "latest_report.csv").iloc[0]
+
+    assert result["avg_production_exposure"] == 0.41
+    assert result["avg_shadow_exposure"] == 0.52
+    assert result["avg_iwm_voltarget_exposure"] == 0.63
+    assert result["iwm_monitoring_models"] == (
+        "OPTION_AC_V1|DMA_V1|VOLTARGET_V1"
+    )
+    assert result["monitoring_only"]
+    assert result["owner_decision"] == "OWNER_DECISION_009"
+    assert result["iwm_option_ac_sha256"] == "oac-hash"
+    assert result["iwm_dma_sha256"] == "dma-hash"
+    assert result["iwm_voltarget_sha256"] == "vt-hash"
