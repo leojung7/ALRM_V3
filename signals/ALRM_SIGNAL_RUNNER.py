@@ -201,17 +201,18 @@ def update_global_freshness_status(
         output["status"] = "BEAR_FLOOR_OVERRIDE"
 
 
-def previous_valid_exposures(asset: str, history_path: Path) -> tuple[float, float]:
+def find_previous_valid_exposures(
+    asset: str,
+    history_path: Path,
+) -> tuple[float, float] | None:
     if not history_path.is_file():
-        raise RuntimeError(
-            f"Cannot carry forward {asset}: no prior signal history exists"
-        )
+        return None
     history = pd.read_csv(history_path)
     required = {"asset", "production_exposure", "shadow_exposure"}
     missing = required - set(history.columns)
     if missing:
         raise RuntimeError(
-            f"Cannot carry forward {asset}: history is missing columns "
+            f"Signal history for {asset} is missing columns "
             f"{sorted(missing)}"
         )
     records = history[history["asset"] == asset]
@@ -220,6 +221,17 @@ def previous_valid_exposures(asset: str, history_path: Path) -> tuple[float, flo
         shadow = pd.to_numeric(row["shadow_exposure"], errors="coerce")
         if np.isfinite(production) and np.isfinite(shadow):
             return float(production), float(shadow)
+    return None
+
+
+def previous_valid_exposures(asset: str, history_path: Path) -> tuple[float, float]:
+    if not history_path.is_file():
+        raise RuntimeError(
+            f"Cannot carry forward {asset}: no prior signal history exists"
+        )
+    exposures = find_previous_valid_exposures(asset, history_path)
+    if exposures is not None:
+        return exposures
     raise RuntimeError(
         f"Cannot carry forward {asset}: no prior valid exposure pair exists"
     )
@@ -266,18 +278,6 @@ def ensure_signal_history_file(history_path: Path) -> None:
         index=False,
     )
     os.replace(temporary_path, history_path)
-
-
-def history_contains_asset(history_path: Path, asset: str) -> bool:
-    if not history_path.is_file():
-        return False
-    with history_path.open("r", newline="", encoding="utf-8") as history_file:
-        reader = csv.DictReader(history_file)
-        if not reader.fieldnames or "asset" not in reader.fieldnames:
-            raise RuntimeError(
-                f"Signal history is missing the asset column: {history_path}"
-            )
-        return any(row.get("asset") == asset for row in reader)
 
 
 def upgrade_history_schema(history_path: Path) -> None:
@@ -1046,17 +1046,17 @@ def main() -> None:
         )
 
         ppy = 365 if asset in CRYPTO else 252
-        iwm_bootstrap = (
-            asset == "IWM"
-            and not history_contains_asset(HISTORY_FILE, "IWM")
+        asset_bootstrap = (
+            freshness.status == "STALE_FIRST"
+            and find_previous_valid_exposures(asset, HISTORY_FILE) is None
         )
-        if iwm_bootstrap:
+        if asset_bootstrap:
             print(
-                "[BOOTSTRAP] IWM: no prior IWM history; "
-                "generating the initial monitoring record"
+                f"[BOOTSTRAP] {asset}: no prior valid exposure pair; "
+                "generating the initial signal from available market data"
             )
 
-        if freshness.status == "STALE_FIRST" and not iwm_bootstrap:
+        if freshness.status == "STALE_FIRST" and not asset_bootstrap:
             carried = stale_carry_forward(asset, HISTORY_FILE)
             update_global_freshness_status(output, asset, freshness.status)
             output["assets"][asset] = {
@@ -1154,9 +1154,9 @@ def main() -> None:
                 IWM_MONITORING_DECISION if asset == "IWM" else "",
             "as_of": as_of,
             "freshness_status": freshness.status,
-            "state": "BOOTSTRAP" if iwm_bootstrap else "ACTIVE",
+            "state": "BOOTSTRAP" if asset_bootstrap else "ACTIVE",
             "signal_generation":
-                "BOOTSTRAP" if iwm_bootstrap else "GENERATED",
+                "BOOTSTRAP" if asset_bootstrap else "GENERATED",
             "stale_count": freshness.stale_count,
             "expected_as_of": freshness.expected_as_of.isoformat(),
             "data_sha256": data_sha256,

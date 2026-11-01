@@ -47,7 +47,7 @@ def test_iwm_matrix_uses_frozen_models_without_changing_certified_parameters():
     )
 
 
-def test_first_iwm_run_without_history_generates_bootstrap_record(
+def test_stale_assets_without_valid_history_generate_bootstrap_records(
     tmp_path,
     monkeypatch,
     capsys,
@@ -84,8 +84,22 @@ def test_first_iwm_run_without_history_generates_bootstrap_record(
     monkeypatch.setattr(live_runner, "DATA_FILES", data_files)
     monkeypatch.setattr(live_runner, "IWM_DATA_FILE", tmp_path / "raw_iwm.csv")
 
+    history_path.parent.mkdir(parents=True, exist_ok=True)
+    invalid_btc_history = {
+        column: "" for column in live_runner.SIGNAL_HISTORY_COLUMNS
+    }
+    invalid_btc_history.update({
+        "asset": "BTC",
+        "production_exposure": "UNKNOWN_PRE_SCHEMA",
+        "shadow_exposure": "UNKNOWN_PRE_SCHEMA",
+    })
+    pd.DataFrame(
+        [invalid_btc_history],
+        columns=live_runner.SIGNAL_HISTORY_COLUMNS,
+    ).to_csv(history_path, index=False)
+
     def freshness(asset, _as_of, _now):
-        if asset == "IWM":
+        if asset in {"BTC", "IWM"}:
             return Freshness("STALE_FIRST", 1, date(2026, 10, 30))
         return Freshness("FRESH", 0, date(2026, 10, 28))
 
@@ -94,16 +108,26 @@ def test_first_iwm_run_without_history_generates_bootstrap_record(
 
     output = json.loads((tmp_path / "current_signal.json").read_text())
     iwm_output = output["assets"]["IWM"]
+    btc_output = output["assets"]["BTC"]
     assert iwm_output["signal_generation"] == "BOOTSTRAP"
     assert iwm_output["freshness_status"] == "STALE_FIRST"
     assert np.isfinite(iwm_output["production_exposure"])
     assert np.isfinite(iwm_output["shadow_exposure"])
     assert np.isfinite(iwm_output["iwm_voltarget_exposure"])
+    assert btc_output["signal_generation"] == "BOOTSTRAP"
+    assert btc_output["freshness_status"] == "STALE_FIRST"
+    assert np.isfinite(btc_output["production_exposure"])
+    assert np.isfinite(btc_output["shadow_exposure"])
     history = pd.read_csv(history_path)
     iwm_history = history[history["asset"] == "IWM"]
+    btc_history = history[history["asset"] == "BTC"]
     assert len(iwm_history) == 1
     assert iwm_history.iloc[0]["signal_generation"] == "BOOTSTRAP"
-    assert "[BOOTSTRAP] IWM: no prior IWM history" in capsys.readouterr().out
+    assert len(btc_history) == 2
+    assert btc_history.iloc[-1]["signal_generation"] == "BOOTSTRAP"
+    log = capsys.readouterr().out
+    assert "[BOOTSTRAP] IWM: no prior valid exposure pair" in log
+    assert "[BOOTSTRAP] BTC: no prior valid exposure pair" in log
 
 
 def test_iwm_monitor_files_match_frozen_model_hashes():
