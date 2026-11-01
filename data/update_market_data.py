@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent / "data"
 TICKERS = {
     "^GSPC": "raw_spx.csv",
     "^NDX": "raw_ndx.csv",
+    "IWM": "raw_iwm.csv",
     "BTC-USD": "raw_btc.csv",
     "ETH-USD": "raw_eth.csv",
     "SOL-USD": "raw_sol.csv",
