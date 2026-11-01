@@ -107,6 +107,11 @@ def test_stale_assets_without_valid_history_generate_bootstrap_records(
     live_runner.main()
 
     output = json.loads((tmp_path / "current_signal.json").read_text())
+    assert tuple(output["assets"]) == live_runner.ASSET_ORDER
+    assert all(
+        "production_signal" in output["assets"][asset]
+        for asset in live_runner.ASSET_ORDER
+    )
     iwm_output = output["assets"]["IWM"]
     btc_output = output["assets"]["BTC"]
     assert iwm_output["signal_generation"] == "BOOTSTRAP"
@@ -128,6 +133,41 @@ def test_stale_assets_without_valid_history_generate_bootstrap_records(
     log = capsys.readouterr().out
     assert "[BOOTSTRAP] IWM: no prior valid exposure pair" in log
     assert "[BOOTSTRAP] BTC: no prior valid exposure pair" in log
+
+
+def test_signal_output_requires_all_six_production_signals_in_canonical_order():
+    assets = {}
+    for asset in live_runner.ASSET_ORDER:
+        assets[asset] = {
+            "production_model": "OPTION_AC_V1",
+            "production_signal": "RISK_ON",
+            "production_exposure": 0.5,
+            "shadow_model": "DMA_V1",
+            "shadow_signal": "RISK_OFF",
+            "shadow_exposure": 0.1,
+            "freshness_status": "FRESH",
+            "state": "ACTIVE",
+            "signal_generation": "GENERATED",
+        }
+
+    output = {"assets": assets}
+    live_runner.validate_signal_output(output, live_runner.ASSET_ORDER)
+    assert tuple(output["assets"]) == (
+        "SPX", "NDX", "IWM", "BTC", "ETH", "SOL"
+    )
+    assert all(
+        output["assets"][asset]["production_signal"]
+        for asset in ("BTC", "ETH", "SOL")
+    )
+
+    del output["assets"]["ETH"]["production_signal"]
+    try:
+        live_runner.validate_signal_output(output, live_runner.ASSET_ORDER)
+    except ValueError as exc:
+        assert "ETH" in str(exc)
+        assert "production_signal" in str(exc)
+    else:
+        raise AssertionError("Missing crypto production signal must fail")
 
 
 def test_iwm_monitor_files_match_frozen_model_hashes():

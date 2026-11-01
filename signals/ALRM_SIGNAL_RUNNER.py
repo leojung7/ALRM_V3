@@ -63,6 +63,8 @@ LOG_DIR = ROOT_DIR / "logs"
 HISTORY_FILE = LOG_DIR / "signal_history_v2.csv"
 LEGACY_HISTORY_FILE = LOG_DIR / "signal_history.csv"
 
+ASSET_ORDER = ("SPX", "NDX", "IWM", "BTC", "ETH", "SOL")
+
 DATA_FILES = {
     "SPX": ROOT_DIR / "data" / "raw_spx.csv",
     "NDX": ROOT_DIR / "data" / "raw_ndx.csv",
@@ -899,6 +901,55 @@ def write_json_atomic(
             temporary_path.unlink()
 
 
+def validate_signal_output(
+    output: dict,
+    expected_assets: tuple[str, ...],
+) -> None:
+    assets = output.get("assets")
+    if not isinstance(assets, dict):
+        raise ValueError("Signal output is missing its assets object")
+    if tuple(assets) != expected_assets:
+        raise ValueError(
+            "Signal output asset order mismatch: "
+            f"expected {expected_assets}, got {tuple(assets)}"
+        )
+
+    required_fields = (
+        "production_model",
+        "production_signal",
+        "production_exposure",
+        "shadow_model",
+        "shadow_signal",
+        "shadow_exposure",
+    )
+    for asset in expected_assets:
+        record = assets[asset]
+        if not isinstance(record, dict):
+            raise ValueError(f"Signal output for {asset} is not an object")
+        missing_fields = [
+            field for field in required_fields if field not in record
+        ]
+        if missing_fields:
+            raise ValueError(
+                f"Signal output for {asset} is missing fields: "
+                f"{missing_fields}"
+            )
+        production_signal = record["production_signal"]
+        if production_signal not in {"RISK_ON", "RISK_OFF", "MISSING"}:
+            raise ValueError(
+                f"Signal output for {asset} has an invalid production signal"
+            )
+        if production_signal == "MISSING" and not (
+            record.get("freshness_status") == "STALE_FIRST"
+            and record.get("state") == "STALE"
+            and record.get("signal_generation") == "WITHHELD"
+        ):
+            raise ValueError(
+                f"Signal output for {asset} marks production signal MISSING "
+                "without an explicit stale-first withheld state"
+            )
+
+
 # ============================================================
 # MAIN
 # ============================================================
@@ -976,9 +1027,16 @@ def main() -> None:
     print(f"IWM shadow start date: {IWM_SHADOW_START_DATE or '(not activated)'}")
     print("-" * 76)
 
-    assets_to_process = dict(DATA_FILES)
-    if iwm_shadow_is_active(now, iwm_start or ""):
-        assets_to_process["IWM"] = IWM_DATA_FILE
+    expected_asset_order = tuple(
+        asset
+        for asset in ASSET_ORDER
+        if asset != "IWM" or iwm_shadow_is_active(now, iwm_start or "")
+    )
+    asset_paths = {**DATA_FILES, "IWM": IWM_DATA_FILE}
+    assets_to_process = {
+        asset: asset_paths[asset]
+        for asset in expected_asset_order
+    }
 
     for asset, path in assets_to_process.items():
 
@@ -1186,6 +1244,7 @@ def main() -> None:
                 f"({signal_label(shadow_value)})"
             )
 
+    validate_signal_output(output, expected_asset_order)
     write_json_atomic(
         OUTPUT_JSON,
         output,
