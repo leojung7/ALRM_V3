@@ -93,13 +93,24 @@ def test_stale_assets_without_valid_history_generate_bootstrap_records(
         "production_exposure": "UNKNOWN_PRE_SCHEMA",
         "shadow_exposure": "UNKNOWN_PRE_SCHEMA",
     })
+    valid_stale_history = []
+    for asset in ("ETH", "SOL"):
+        row = {column: "" for column in live_runner.SIGNAL_HISTORY_COLUMNS}
+        row.update({
+            "asset": asset,
+            "production_signal": "RISK_ON",
+            "production_exposure": 0.63,
+            "shadow_signal": "RISK_OFF",
+            "shadow_exposure": 0.47,
+        })
+        valid_stale_history.append(row)
     pd.DataFrame(
-        [invalid_btc_history],
+        [invalid_btc_history, *valid_stale_history],
         columns=live_runner.SIGNAL_HISTORY_COLUMNS,
     ).to_csv(history_path, index=False)
 
     def freshness(asset, _as_of, _now):
-        if asset in {"BTC", "IWM"}:
+        if asset in {"BTC", "ETH", "SOL", "IWM"}:
             return Freshness("STALE_FIRST", 1, date(2026, 10, 30))
         return Freshness("FRESH", 0, date(2026, 10, 28))
 
@@ -114,6 +125,14 @@ def test_stale_assets_without_valid_history_generate_bootstrap_records(
     )
     iwm_output = output["assets"]["IWM"]
     btc_output = output["assets"]["BTC"]
+    for asset in ("ETH", "SOL"):
+        withheld = output["assets"][asset]
+        assert withheld["signal_generation"] == "WITHHELD"
+        assert withheld["production_signal"] == "MISSING"
+        assert withheld["shadow_signal"] == "MISSING"
+        assert withheld["signals_actionable"] is False
+        assert withheld["production_exposure"] == 0.63
+        assert withheld["shadow_exposure"] == 0.47
     assert iwm_output["signal_generation"] == "BOOTSTRAP"
     assert iwm_output["freshness_status"] == "STALE_FIRST"
     assert np.isfinite(iwm_output["production_exposure"])
@@ -148,6 +167,7 @@ def test_signal_output_requires_all_six_production_signals_in_canonical_order():
             "freshness_status": "FRESH",
             "state": "ACTIVE",
             "signal_generation": "GENERATED",
+            "signals_actionable": asset != "IWM",
         }
 
     output = {"assets": assets}
@@ -168,6 +188,37 @@ def test_signal_output_requires_all_six_production_signals_in_canonical_order():
         assert "production_signal" in str(exc)
     else:
         raise AssertionError("Missing crypto production signal must fail")
+
+    withheld = output["assets"]["BTC"]
+    withheld.update({
+        "freshness_status": "STALE_FIRST",
+        "state": "STALE",
+        "signal_generation": "WITHHELD",
+        "production_signal": "MISSING",
+        "shadow_signal": "MISSING",
+        "signals_actionable": False,
+    })
+    output["assets"]["ETH"]["production_signal"] = "RISK_ON"
+    live_runner.validate_signal_output(output, live_runner.ASSET_ORDER)
+
+    withheld["signals_actionable"] = True
+    try:
+        live_runner.validate_signal_output(output, live_runner.ASSET_ORDER)
+    except ValueError as exc:
+        assert "BTC" in str(exc)
+        assert "inconsistent withheld state" in str(exc)
+    else:
+        raise AssertionError("Withheld signals cannot be actionable")
+
+    withheld["signals_actionable"] = False
+    withheld["shadow_signal"] = "RISK_OFF"
+    try:
+        live_runner.validate_signal_output(output, live_runner.ASSET_ORDER)
+    except ValueError as exc:
+        assert "BTC" in str(exc)
+        assert "inconsistent withheld state" in str(exc)
+    else:
+        raise AssertionError("Withheld signals must both be missing")
 
 
 def test_iwm_monitor_files_match_frozen_model_hashes():

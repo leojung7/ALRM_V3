@@ -921,6 +921,10 @@ def validate_signal_output(
         "shadow_model",
         "shadow_signal",
         "shadow_exposure",
+        "signals_actionable",
+        "freshness_status",
+        "state",
+        "signal_generation",
     )
     for asset in expected_assets:
         record = assets[asset]
@@ -935,18 +939,36 @@ def validate_signal_output(
                 f"{missing_fields}"
             )
         production_signal = record["production_signal"]
-        if production_signal not in {"RISK_ON", "RISK_OFF", "MISSING"}:
-            raise ValueError(
-                f"Signal output for {asset} has an invalid production signal"
-            )
-        if production_signal == "MISSING" and not (
-            record.get("freshness_status") == "STALE_FIRST"
-            and record.get("state") == "STALE"
-            and record.get("signal_generation") == "WITHHELD"
+        shadow_signal = record["shadow_signal"]
+        allowed_signals = {"RISK_ON", "RISK_OFF", "MISSING"}
+        if (
+            production_signal not in allowed_signals
+            or shadow_signal not in allowed_signals
         ):
             raise ValueError(
-                f"Signal output for {asset} marks production signal MISSING "
-                "without an explicit stale-first withheld state"
+                f"Signal output for {asset} has an invalid signal label"
+            )
+        if not isinstance(record["signals_actionable"], bool):
+            raise ValueError(
+                f"Signal output for {asset} has invalid actionability"
+            )
+        is_withheld = record["signal_generation"] == "WITHHELD"
+        if is_withheld and not (
+            record.get("freshness_status") == "STALE_FIRST"
+            and record.get("state") == "STALE"
+            and production_signal == "MISSING"
+            and shadow_signal == "MISSING"
+            and record["signals_actionable"] is False
+        ):
+            raise ValueError(
+                f"Signal output for {asset} has inconsistent withheld state"
+            )
+        if not is_withheld and (
+            production_signal == "MISSING" or shadow_signal == "MISSING"
+        ):
+            raise ValueError(
+                f"Signal output for {asset} has a missing signal "
+                "without a withheld state"
             )
 
 
@@ -1126,7 +1148,7 @@ def main() -> None:
                 "shadow_exposure": carried["shadow_exposure"],
                 "shadow_capital_authorized": False,
                 "asset_scope": "IWM_SHADOW_ONLY" if asset == "IWM" else "ALRM_V3",
-                "signals_actionable": asset != "IWM",
+                "signals_actionable": False,
                 "iwm_voltarget_model":
                     "VOLTARGET_V1" if asset == "IWM" else "",
                 "iwm_voltarget_exposure": None,
