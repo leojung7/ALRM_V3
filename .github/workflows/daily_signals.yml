@@ -16,6 +16,8 @@ env:
   LOG_BRANCH: forward-log
   PYTHONUNBUFFERED: "1"
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  ALRM_IWM_SHADOW_START_DATE: "2026-10-25"
+  ALRM_FREEZE_DAY: ${{ vars.ALRM_FREEZE_DAY }}
 
 jobs:
   alrm-v3:
@@ -39,7 +41,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14.5"
 
       # 3. INSTALL DEPENDENCIES
       - name: Install dependencies
@@ -92,6 +94,27 @@ jobs:
           echo "Tracked or ignored SPX paths:"
           git ls-files '*spx*' || true
           git check-ignore -v data/raw_spx.csv || true
+
+      - name: Restore persistent forward history
+        run: |
+          set -euo pipefail
+          mkdir -p logs
+
+          if git ls-remote --exit-code --heads \
+              origin "refs/heads/$LOG_BRANCH" >/dev/null 2>&1; then
+            git fetch origin \
+              "refs/heads/$LOG_BRANCH:refs/remotes/origin/$LOG_BRANCH"
+            if git cat-file -e "origin/$LOG_BRANCH:logs/signal_history_v2.csv" 2>/dev/null; then
+              git show "origin/$LOG_BRANCH:logs/signal_history_v2.csv" \
+                > logs/signal_history_v2.csv
+            fi
+            if git cat-file -e "origin/$LOG_BRANCH:logs/signal_history.csv" 2>/dev/null; then
+              git show "origin/$LOG_BRANCH:logs/signal_history.csv" \
+                > logs/signal_history.csv
+            fi
+          else
+            echo "No forward-log branch exists yet; this is the initial run."
+          fi
 
       # 5. DOWNLOAD MARKET DATA
       - name: Download market data
@@ -147,6 +170,7 @@ jobs:
           required = [
               "raw_spx.csv",
               "raw_ndx.csv",
+              "raw_iwm.csv",
               "raw_btc.csv",
               "raw_eth.csv",
               "raw_sol.csv",
@@ -273,6 +297,7 @@ jobs:
           for file in \
             "$SPX" \
             "$GITHUB_WORKSPACE/data/raw_ndx.csv" \
+            "$GITHUB_WORKSPACE/data/raw_iwm.csv" \
             "$GITHUB_WORKSPACE/data/raw_btc.csv" \
             "$GITHUB_WORKSPACE/data/raw_eth.csv" \
             "$GITHUB_WORKSPACE/data/raw_sol.csv"
@@ -285,6 +310,17 @@ jobs:
             fi
             stat "$file"
             sha256sum "$file"
+          done
+
+          for file in "$GITHUB_WORKSPACE/data/raw_rut.csv"
+          do
+            if [[ -s "$file" ]]; then
+              echo "Optional input available: $file"
+              stat "$file"
+              sha256sum "$file"
+            else
+              echo "Optional input unavailable: $file"
+            fi
           done
 
           echo
@@ -336,6 +372,7 @@ jobs:
 
           test -s "$SPX"
           test -s "$GITHUB_WORKSPACE/data/raw_ndx.csv"
+          test -s "$GITHUB_WORKSPACE/data/raw_iwm.csv"
           test -s "$GITHUB_WORKSPACE/data/raw_btc.csv"
           test -s "$GITHUB_WORKSPACE/data/raw_eth.csv"
           test -s "$GITHUB_WORKSPACE/data/raw_sol.csv"
@@ -397,20 +434,23 @@ jobs:
           path: |
             current_signal.json
             logs/signal_history.csv
+            logs/signal_history_v2.csv
+            logs/signal_history_v2_pre_directive.csv
             reports/shadow_monitor/latest_report.csv
             data/raw_spx.csv
             data/raw_ndx.csv
+            data/raw_iwm.csv
+            data/raw_rut.csv
             data/raw_btc.csv
             data/raw_eth.csv
             data/raw_sol.csv
 
       # 11. COMMIT PERSISTENT LOGS
       - name: Commit forward logs
-        if: success()
+        if: always()
         run: |
           set -euo pipefail
 
-          DAY="$(date -u +%F)"
           LOGDIR="$RUNNER_TEMP/forward-log"
 
           rm -rf "$LOGDIR"
@@ -434,22 +474,29 @@ jobs:
 
           mkdir -p \
             "$LOGDIR/logs" \
-            "$LOGDIR/reports/shadow_monitor" \
-            "$LOGDIR/daily/$DAY"
+            "$LOGDIR/reports/shadow_monitor"
+
+          if [[ -d "$LOGDIR/daily" ]]; then
+            rm -rf "$LOGDIR/daily"
+          fi
 
           if [[ -s logs/signal_history.csv ]]; then
             cp logs/signal_history.csv \
               "$LOGDIR/logs/signal_history.csv"
-            cp logs/signal_history.csv \
-              "$LOGDIR/daily/$DAY/signal_history.csv"
+          fi
+          if [[ -s logs/signal_history_v2.csv ]]; then
+            cp logs/signal_history_v2.csv \
+              "$LOGDIR/logs/signal_history_v2.csv"
+          fi
+          if [[ -s logs/signal_history_v2_pre_directive.csv ]]; then
+            cp logs/signal_history_v2_pre_directive.csv \
+              "$LOGDIR/logs/signal_history_v2_pre_directive.csv"
           fi
 
-          cp reports/shadow_monitor/latest_report.csv \
-            "$LOGDIR/reports/shadow_monitor/latest_report.csv"
-          cp reports/shadow_monitor/latest_report.csv \
-            "$LOGDIR/daily/$DAY/shadow_report.csv"
-          cp current_signal.json \
-            "$LOGDIR/daily/$DAY/current_signal.json"
+          if [[ -s reports/shadow_monitor/latest_report.csv ]]; then
+            cp reports/shadow_monitor/latest_report.csv \
+              "$LOGDIR/reports/shadow_monitor/latest_report.csv"
+          fi
 
           cd "$LOGDIR"
 
@@ -464,7 +511,7 @@ jobs:
             exit 0
           fi
 
-          git commit -m "ALRM V3 forward log $DAY"
+          git commit -m "ALRM V3 update forward history"
 
           for attempt in 1 2 3 4 5; do
             echo "Push attempt $attempt/5"
@@ -499,3 +546,30 @@ jobs:
 
           echo "::error::Failed to push forward logs after five attempts."
           exit 1
+
+      # 12. COMMIT CANONICAL LIVE SIGNAL
+      - name: Commit current signal to main
+        if: success() && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+
+          if [[ ! -s current_signal.json ]]; then
+            echo "::error::Cannot publish missing current_signal.json."
+            exit 1
+          fi
+
+          git add -- current_signal.json
+
+          if git diff --cached --quiet; then
+            echo "Canonical current_signal.json is unchanged."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update canonical current signal"
+
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:refs/heads/main
