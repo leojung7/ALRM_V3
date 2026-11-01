@@ -1,6 +1,0 @@
-asset,records,avg_production_exposure,avg_shadow_exposure,avg_difference,max_difference,agreement_rate
-BTC,1,0.549,0.5153,0.0337,0.0337,100.0
-ETH,1,0.4672,0.4675,0.0003,0.0003,100.0
-NDX,1,1.0,0.7664,0.2336,0.2336,100.0
-SOL,1,0.3293,0.3397,0.0104,0.0104,100.0
-SPX,1,1.0,0.8577,0.1423,0.1423,100.0
