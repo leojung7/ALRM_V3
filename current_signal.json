@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-01 01:47:23 UTC",
+  "timestamp": "2026-11-02 01:26:29 UTC",
   "system": "ALRM_V3",
   "version": "production-option-ac-iwm-monitoring-matrix",
   "production_model": "OPTION_AC_V1",
@@ -106,7 +106,7 @@
       "signal_generation": "GENERATED",
       "stale_count": 0,
       "expected_as_of": "2026-10-30",
-      "data_sha256": "102db23c90347548a2dfde819f627d688ee89819237f853c658560d0261f42f1",
+      "data_sha256": "6ead6adf7ea973a6b10b187edd425a98fc415ab7d28bf570a3a64da227235637",
       "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
     },
     "BTC": {
@@ -123,13 +123,13 @@
       "iwm_voltarget_exposure": null,
       "monitoring_only": false,
       "owner_decision": "",
-      "as_of": "2026-10-30",
+      "as_of": "2026-10-31",
       "freshness_status": "STALE_FIRST",
       "state": "STALE",
       "signal_generation": "WITHHELD",
       "stale_count": 1,
-      "expected_as_of": "2026-10-31",
-      "data_sha256": "a7e1a64c170b593bf6dc788429d89cf03418fb7bb3622945991c1d9e116a5e03",
+      "expected_as_of": "2026-11-01",
+      "data_sha256": "c9762e0355938b5fd4156db2fd07c7ea3f234cadcf14bf2cc993851eaf9b7056",
       "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
     },
     "ETH": {
@@ -146,13 +146,13 @@
       "iwm_voltarget_exposure": null,
       "monitoring_only": false,
       "owner_decision": "",
-      "as_of": "2026-10-30",
+      "as_of": "2026-10-31",
       "freshness_status": "STALE_FIRST",
       "state": "STALE",
       "signal_generation": "WITHHELD",
       "stale_count": 1,
-      "expected_as_of": "2026-10-31",
-      "data_sha256": "c9df9f88430b24c9ef562cedb65ca4980445680b56f4b69ede070ede9158af64",
+      "expected_as_of": "2026-11-01",
+      "data_sha256": "2c1c34fde3e71402ed3e6aa50827ba98dee8cc9c56448842b1337b8addb94e0e",
       "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
     },
     "SOL": {
@@ -169,13 +169,13 @@
       "iwm_voltarget_exposure": null,
       "monitoring_only": false,
       "owner_decision": "",
-      "as_of": "2026-10-30",
+      "as_of": "2026-10-31",
       "freshness_status": "STALE_FIRST",
       "state": "STALE",
       "signal_generation": "WITHHELD",
       "stale_count": 1,
-      "expected_as_of": "2026-10-31",
-      "data_sha256": "b018fc7291afb4f694917357ba2f6a0ee6e5b8e539d30f94f202889a11ea542b",
+      "expected_as_of": "2026-11-01",
+      "data_sha256": "4c3e9c629cf4a5fa9abee0a5c5d34212a18e1e1ea3a77eaeead8c12910a3c2fc",
       "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
     }
   }
