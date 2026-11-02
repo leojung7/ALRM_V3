@@ -200,6 +200,10 @@ def update_global_freshness_status(
     if freshness_status in {"STALE_FIRST", "DATA_INVALID"}:
         output["status"] = "PARTIAL_STALE"
         output["signals_actionable"] = False
+    elif freshness_status == "DATA_PENDING":
+        if output["status"] != "PARTIAL_STALE":
+            output["status"] = "PARTIAL_PENDING"
+        output["signals_actionable"] = False
     elif freshness_status == "BEAR_FLOOR" and output["status"] == "OK":
         output["status"] = "BEAR_FLOOR_OVERRIDE"
 
@@ -250,7 +254,46 @@ def crypto_validation_result(
             "dates": [],
         }]
     errors = list(reported_errors)
-    if asset_report.get("status") != "VALID" and not errors:
+    status = asset_report.get("status")
+    if status == "PENDING":
+        warnings = asset_report.get("warnings")
+        completed_through = report.get("completed_through")
+        pending_warning_is_valid = (
+            isinstance(warnings, list)
+            and len(warnings) == 1
+            and isinstance(warnings[0], dict)
+            and warnings[0].get("code")
+            == "newest_completed_day_provider_lag"
+            and warnings[0].get("provider") == "yahoo/yfinance"
+            and warnings[0].get("dates") == [completed_through]
+            and isinstance(warnings[0].get("exchange_corroboration"), dict)
+            and all(
+                isinstance(
+                    warnings[0]["exchange_corroboration"].get(provider),
+                    dict,
+                )
+                and warnings[0]["exchange_corroboration"][provider].get(
+                    "status"
+                ) == "CONFIRMED"
+                and warnings[0]["exchange_corroboration"][provider].get(
+                    "date"
+                ) == completed_through
+                and warnings[0]["exchange_corroboration"][provider].get(
+                    "completed"
+                ) is True
+                for provider in ("binance", "kraken")
+            )
+        )
+        if errors or not pending_warning_is_valid:
+            errors.append({
+                "code": "pending_validation_report_invalid",
+                "dates": (
+                    [completed_through]
+                    if isinstance(completed_through, str)
+                    else []
+                ),
+            })
+    elif status != "VALID" and not errors:
         errors.append({
             "code": "asset_validation_failed",
             "dates": [],
@@ -797,6 +840,20 @@ def iwm_monitoring_exposures(
     }
 
 
+def crypto_monitoring_exposures(
+    close: pd.Series,
+    asset: str,
+    ppy: int,
+) -> dict[str, float]:
+    return {
+        "OPTION_AC_V1": float(option_ac_v1(close, ppy).iloc[-1]),
+        "DMA_V1": float(dma_v1(close, ppy).iloc[-1]),
+        "VOLTARGET_V1": float(
+            voltarget_v1(close, asset, ppy).iloc[-1]
+        ),
+    }
+
+
 # ============================================================
 # SIGNAL LABELS
 # ============================================================
@@ -900,6 +957,7 @@ def append_signal_history(
             "as_of": data["as_of"] or "",
         }
         for asset, data in output["assets"].items()
+        if data.get("freshness_status") != "DATA_PENDING"
     ]
     legacy_df = pd.DataFrame(
         legacy_rows,
@@ -1024,6 +1082,7 @@ def validate_signal_output(
                 f"Signal output for {asset} has invalid actionability"
             )
         is_withheld = record["signal_generation"] == "WITHHELD"
+        is_pending = record["signal_generation"] == "PENDING"
         if is_withheld and not (
             record.get("freshness_status")
             in {"STALE_FIRST", "DATA_INVALID"}
@@ -1035,6 +1094,40 @@ def validate_signal_output(
             raise ValueError(
                 f"Signal output for {asset} has inconsistent withheld state"
             )
+        if is_pending:
+            model_outputs = record.get("monitoring_model_outputs")
+            model_names = {
+                "OPTION_AC_V1",
+                "DMA_V1",
+                "VOLTARGET_V1",
+            }
+            if not (
+                record.get("freshness_status") == "DATA_PENDING"
+                and record.get("state") == "PENDING"
+                and record["signals_actionable"] is False
+                and record.get("production_routing") is False
+                and record.get("capital_authorized") is False
+                and record.get("monitoring_only") is True
+                and isinstance(model_outputs, dict)
+                and set(model_outputs) == model_names
+                and isinstance(record.get("validation_warnings"), list)
+                and bool(record["validation_warnings"])
+            ):
+                raise ValueError(
+                    f"Signal output for {asset} has inconsistent pending state"
+                )
+            for model_name, model_output in model_outputs.items():
+                if (
+                    not isinstance(model_output, dict)
+                    or model_output.get("signal") not in allowed_signals
+                    or not isinstance(model_output.get("exposure"), (int, float))
+                    or not np.isfinite(model_output["exposure"])
+                    or not 0 <= model_output["exposure"] <= 1
+                ):
+                    raise ValueError(
+                        f"Pending monitoring output for {asset}/{model_name} "
+                        "is invalid"
+                    )
         if (
             record.get("freshness_status") == "DATA_INVALID"
             and not record.get("data_validation_errors")
@@ -1043,7 +1136,7 @@ def validate_signal_output(
                 f"Signal output for {asset} is DATA_INVALID without "
                 "validation errors"
             )
-        if not is_withheld and (
+        if not is_withheld and not is_pending and (
             production_signal == "MISSING" or shadow_signal == "MISSING"
         ):
             raise ValueError(
@@ -1094,6 +1187,8 @@ def main() -> None:
         "production_model": PRODUCTION_MODEL,
         "shadow_model": SHADOW_MODEL,
         "shadow_capital_authorized": False,
+        "production_routing": False,
+        "capital_authorized": False,
         "status": "OK",
         "signals_actionable": True,
         "runner_sha256": runner_sha256,
@@ -1182,6 +1277,26 @@ def main() -> None:
                 asset,
                 path,
             )
+            crypto_pending = (
+                validation.get("status") == "PENDING"
+                and not validation_errors
+            )
+            if crypto_pending:
+                report_cutoff = validation.get("completed_through")
+                current_cutoff = expected_data_as_of(
+                    asset,
+                    now,
+                ).isoformat()
+                if report_cutoff != current_cutoff:
+                    validation_errors.append({
+                        "code": "pending_cutoff_mismatch",
+                        "dates": [
+                            value
+                            for value in (report_cutoff, current_cutoff)
+                            if isinstance(value, str)
+                        ],
+                    })
+                    crypto_pending = False
             if validation_errors:
                 expected = expected_data_as_of(asset, now)
                 as_of = validation.get("accepted_as_of")
@@ -1257,6 +1372,9 @@ def main() -> None:
                         file=sys.stderr,
                     )
                 continue
+        else:
+            validation = {}
+            crypto_pending = False
 
         print("\n========== SPX PATH DIAGNOSTICS ==========")
         print("Working directory:", os.getcwd())
@@ -1279,16 +1397,20 @@ def main() -> None:
         close = load_close(path)
         as_of = close.index[-1].strftime("%Y-%m-%d")
         freshness = check_freshness(asset, as_of, now)
+        freshness_status = (
+            "DATA_PENDING" if crypto_pending else freshness.status
+        )
         data_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
         update_global_freshness_status(
             output,
             asset,
-            freshness.status,
+            freshness_status,
         )
 
         ppy = 365 if asset in CRYPTO else 252
         asset_bootstrap = (
             freshness.status == "STALE_FIRST"
+            and not crypto_pending
             and find_previous_valid_exposures(asset, HISTORY_FILE) is None
         )
         if asset_bootstrap:
@@ -1297,7 +1419,11 @@ def main() -> None:
                 "generating the initial signal from available market data"
             )
 
-        if freshness.status == "STALE_FIRST" and not asset_bootstrap:
+        if (
+            freshness.status == "STALE_FIRST"
+            and not asset_bootstrap
+            and not crypto_pending
+        ):
             carried = stale_carry_forward(asset, HISTORY_FILE)
             update_global_freshness_status(output, asset, freshness.status)
             output["assets"][asset] = {
@@ -1332,7 +1458,26 @@ def main() -> None:
             )
             continue
 
-        if freshness.status == "BEAR_FLOOR":
+        pending_model_outputs = None
+        pending_warnings = []
+        if crypto_pending:
+            matrix = crypto_monitoring_exposures(
+                close,
+                asset,
+                ppy,
+            )
+            prod_value = matrix["OPTION_AC_V1"]
+            shadow_value = matrix["DMA_V1"]
+            voltarget_value = matrix["VOLTARGET_V1"]
+            pending_model_outputs = {
+                name: {
+                    "exposure": round(value, 4),
+                    "signal": signal_label(value),
+                }
+                for name, value in matrix.items()
+            }
+            pending_warnings = validation["warnings"]
+        elif freshness.status == "BEAR_FLOOR":
             prod_value = OAC_FLOOR
             shadow_value = OAC_FLOOR
             voltarget_value = None
@@ -1366,24 +1511,28 @@ def main() -> None:
 
         output["assets"][asset] = {
             "production_model": PRODUCTION_MODEL,
-            "production_signal": signal_label(
-                prod_value
+            "production_signal": (
+                "MISSING" if crypto_pending else signal_label(prod_value)
             ),
-            "production_exposure": round(
-                prod_value,
-                4,
+            "production_exposure": (
+                None if crypto_pending else round(prod_value, 4)
             ),
             "shadow_model": SHADOW_MODEL,
-            "shadow_signal": signal_label(
-                shadow_value
+            "shadow_signal": (
+                "MISSING" if crypto_pending else signal_label(shadow_value)
             ),
-            "shadow_exposure": round(
-                shadow_value,
-                4,
+            "shadow_exposure": (
+                None if crypto_pending else round(shadow_value, 4)
             ),
             "shadow_capital_authorized": False,
-            "asset_scope": "IWM_SHADOW_ONLY" if asset == "IWM" else "ALRM_V3",
-            "signals_actionable": asset != "IWM",
+            "production_routing": False,
+            "capital_authorized": False,
+            "asset_scope": (
+                "CRYPTO_DATA_PENDING_MONITORING_ONLY"
+                if crypto_pending
+                else "IWM_SHADOW_ONLY" if asset == "IWM" else "ALRM_V3"
+            ),
+            "signals_actionable": asset != "IWM" and not crypto_pending,
             "iwm_voltarget_model":
                 "VOLTARGET_V1" if asset == "IWM" else "",
             "iwm_voltarget_exposure": (
@@ -1391,22 +1540,36 @@ def main() -> None:
                 if voltarget_value is not None
                 else None
             ),
-            "monitoring_only": asset == "IWM",
+            "monitoring_only": asset == "IWM" or crypto_pending,
             "owner_decision":
                 IWM_MONITORING_DECISION if asset == "IWM" else "",
             "as_of": as_of,
-            "freshness_status": freshness.status,
-            "state": "BOOTSTRAP" if asset_bootstrap else "ACTIVE",
-            "signal_generation":
-                "BOOTSTRAP" if asset_bootstrap else "GENERATED",
+            "freshness_status": freshness_status,
+            "state": (
+                "PENDING"
+                if crypto_pending
+                else "BOOTSTRAP" if asset_bootstrap else "ACTIVE"
+            ),
+            "signal_generation": (
+                "PENDING"
+                if crypto_pending
+                else "BOOTSTRAP" if asset_bootstrap else "GENERATED"
+            ),
             "stale_count": freshness.stale_count,
             "expected_as_of": freshness.expected_as_of.isoformat(),
             "data_sha256": data_sha256,
             "runner_sha256": runner_sha256,
             "data_validation_errors": [],
+            "validation_warnings": pending_warnings,
+            "monitoring_model_outputs": pending_model_outputs,
         }
 
-        if asset == "IWM":
+        if crypto_pending:
+            print(
+                f"[DATA_PENDING] {asset}: model outputs are monitoring-only; "
+                "signals are non-actionable and no routing/capital is allowed"
+            )
+        elif asset == "IWM":
             voltarget_text = (
                 f"{voltarget_value:.4f}"
                 if voltarget_value is not None

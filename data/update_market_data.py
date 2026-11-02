@@ -9,6 +9,7 @@ import pandas as pd
 import yfinance as yf
 
 if __package__:
+    from .exchange_corroboration import corroborate_completed_bar
     from .crypto_history import (
         CRYPTO_ASSETS,
         CRYPTO_COLUMNS,
@@ -16,6 +17,7 @@ if __package__:
         utc_completed_through,
     )
 else:
+    from exchange_corroboration import corroborate_completed_bar
     from crypto_history import (
         CRYPTO_ASSETS,
         CRYPTO_COLUMNS,
@@ -201,6 +203,7 @@ def download_crypto_ticker(ticker, filename, completed_through):
                 accepted_path,
                 output,
                 completed_through,
+                corroborate_missing_day=corroborate_completed_bar,
             )
             print(
                 f"[CRYPTO VALIDATION] {asset}: "

@@ -1,6 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 import os
+from typing import Callable
 
 import numpy as np
 import pandas as pd
@@ -182,6 +183,7 @@ def merge_crypto_history(
     accepted_path: Path,
     output_path: Path,
     completed_through: date,
+    corroborate_missing_day: Callable[[str, date], dict] | None = None,
 ) -> dict:
     accepted, accepted_errors = _validate_accepted(
         accepted_path,
@@ -216,14 +218,55 @@ def merge_crypto_history(
         })
 
     gaps = _missing_dates(merged, completed_through)
-    if gaps:
+    warnings = []
+    exchange_corroboration = None
+    pending = False
+    completed_label = completed_through.isoformat()
+    incoming_dates = set(incoming["Date"])
+    pending_candidate = (
+        not errors
+        and gaps == [completed_label]
+        and completed_label not in incoming_dates
+        and corroborate_missing_day is not None
+    )
+    if pending_candidate:
+        exchange_corroboration = corroborate_missing_day(
+            asset,
+            completed_through,
+        )
+        pending = (
+            isinstance(exchange_corroboration, dict)
+            and all(
+                isinstance(exchange_corroboration.get(provider), dict)
+                and exchange_corroboration[provider].get("status")
+                == "CONFIRMED"
+                and exchange_corroboration[provider].get("date")
+                == completed_label
+                and exchange_corroboration[provider].get("completed") is True
+                for provider in ("binance", "kraken")
+            )
+        )
+        if pending:
+            warnings.append({
+                "code": "newest_completed_day_provider_lag",
+                "dates": gaps,
+                "provider": "yahoo/yfinance",
+                "exchange_corroboration": exchange_corroboration,
+            })
+        else:
+            errors.append({
+                "code": "exchange_corroboration_failed",
+                "dates": gaps,
+                "providers": exchange_corroboration,
+            })
+    elif gaps:
         errors.append({
             "code": "missing_calendar_dates",
             "dates": gaps,
         })
 
-    valid = not errors
-    if valid:
+    valid = not errors and not pending
+    if valid or pending:
         _write_csv_atomic(accepted_path, merged)
         _write_csv_atomic(output_path, merged)
     elif accepted_path.is_file():
@@ -242,7 +285,7 @@ def merge_crypto_history(
     provider_dates = list(incoming["Date"]) + ignored_future_dates
     return {
         "asset": asset,
-        "status": "VALID" if valid else "INVALID",
+        "status": "VALID" if valid else "PENDING" if pending else "INVALID",
         "completed_through": completed_through.isoformat(),
         "accepted_as_of": latest,
         "provider_latest_date": (
@@ -252,6 +295,7 @@ def merge_crypto_history(
         ),
         "ignored_incomplete_or_future_dates": ignored_future_dates,
         "errors": errors,
+        "warnings": warnings,
     }
 
 
