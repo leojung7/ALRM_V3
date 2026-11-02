@@ -108,12 +108,16 @@ def test_invalid_ohlc_row_reports_date_and_preserves_history(tmp_path):
     provider = bars(["2026-11-01"])
     provider.loc[0, "High"] = 8.0
 
+    def unexpected_corroboration(_asset, _missing_day):
+        raise AssertionError("Invalid OHLCV must not enter pending state")
+
     result = merge_crypto_history(
         "SOL",
         provider,
         accepted_path,
         output_path,
         date(2026, 11, 1),
+        corroborate_missing_day=unexpected_corroboration,
     )
 
     assert result["status"] == "INVALID"
@@ -123,3 +127,163 @@ def test_invalid_ohlc_row_reports_date_and_preserves_history(tmp_path):
     )
     assert invalid["dates"] == ["2026-11-01"]
     assert accepted_path.read_bytes() == original
+
+
+def confirmed_exchange_bars(day="2026-11-01"):
+    return {
+        provider: {
+            "status": "CONFIRMED",
+            "date": day,
+            "completed": True,
+        }
+        for provider in ("binance", "kraken")
+    }
+
+
+def test_newest_day_gap_with_exchange_corroboration_is_pending(tmp_path):
+    accepted_path = tmp_path / "accepted.csv"
+    output_path = tmp_path / "raw_btc.csv"
+
+    def corroborate(asset, missing_day):
+        assert asset == "BTC"
+        assert missing_day == date(2026, 11, 1)
+        return confirmed_exchange_bars()
+
+    result = merge_crypto_history(
+        "BTC",
+        bars(["2026-10-30", "2026-10-31", "2026-11-02"]),
+        accepted_path,
+        output_path,
+        date(2026, 11, 1),
+        corroborate_missing_day=corroborate,
+    )
+
+    assert result["status"] == "PENDING"
+    assert result["errors"] == []
+    assert result["warnings"][0]["code"] == (
+        "newest_completed_day_provider_lag"
+    )
+    assert result["warnings"][0]["dates"] == ["2026-11-01"]
+    expected_dates = ["2026-10-30", "2026-10-31"]
+    assert pd.read_csv(accepted_path)["Date"].tolist() == expected_dates
+    assert pd.read_csv(output_path)["Date"].tolist() == expected_dates
+
+
+def test_pending_merge_preserves_previous_accepted_dates(tmp_path):
+    accepted_path = tmp_path / "accepted.csv"
+    output_path = tmp_path / "raw_btc.csv"
+    bars(["2026-10-28", "2026-10-29", "2026-10-30", "2026-10-31"]).to_csv(
+        accepted_path,
+        index=False,
+    )
+
+    result = merge_crypto_history(
+        "BTC",
+        bars(["2026-10-30", "2026-10-31", "2026-11-02"]),
+        accepted_path,
+        output_path,
+        date(2026, 11, 1),
+        corroborate_missing_day=lambda _asset, _day: confirmed_exchange_bars(),
+    )
+
+    expected_dates = [
+        "2026-10-28",
+        "2026-10-29",
+        "2026-10-30",
+        "2026-10-31",
+    ]
+    assert result["status"] == "PENDING"
+    assert pd.read_csv(accepted_path)["Date"].tolist() == expected_dates
+    assert pd.read_csv(output_path)["Date"].tolist() == expected_dates
+
+
+def test_newest_day_gap_without_both_exchange_bars_is_invalid(tmp_path):
+    def corroborate(_asset, _missing_day):
+        evidence = confirmed_exchange_bars()
+        evidence["kraken"] = {
+            "status": "MISSING",
+            "date": "2026-11-01",
+            "completed": False,
+        }
+        return evidence
+
+    result = merge_crypto_history(
+        "ETH",
+        bars(["2026-10-30", "2026-10-31"]),
+        tmp_path / "accepted.csv",
+        tmp_path / "raw_eth.csv",
+        date(2026, 11, 1),
+        corroborate_missing_day=corroborate,
+    )
+
+    assert result["status"] == "INVALID"
+    assert result["warnings"] == []
+    assert result["errors"][0]["code"] == "exchange_corroboration_failed"
+
+
+def test_historical_gap_is_never_classified_as_pending(tmp_path):
+    def unexpected_corroboration(_asset, _missing_day):
+        raise AssertionError("Historical gaps must not query pending providers")
+
+    result = merge_crypto_history(
+        "SOL",
+        bars(["2026-10-30", "2026-11-01"]),
+        tmp_path / "accepted.csv",
+        tmp_path / "raw_sol.csv",
+        date(2026, 11, 1),
+        corroborate_missing_day=unexpected_corroboration,
+    )
+
+    assert result["status"] == "INVALID"
+    missing = next(
+        error for error in result["errors"]
+        if error["code"] == "missing_calendar_dates"
+    )
+    assert missing["dates"] == ["2026-10-31"]
+
+
+def test_duplicate_on_latest_gap_prevents_pending_classification(tmp_path):
+    provider = bars([
+        "2026-10-30",
+        "2026-10-31",
+        "2026-10-31",
+    ])
+
+    def unexpected_corroboration(_asset, _missing_day):
+        raise AssertionError("Duplicate input must not enter pending state")
+
+    result = merge_crypto_history(
+        "BTC",
+        provider,
+        tmp_path / "accepted.csv",
+        tmp_path / "raw_btc.csv",
+        date(2026, 11, 1),
+        corroborate_missing_day=unexpected_corroboration,
+    )
+
+    assert result["status"] == "INVALID"
+    assert any(
+        error["code"] == "duplicate_dates"
+        for error in result["errors"]
+    )
+
+
+def test_additional_continuity_gap_prevents_pending_classification(tmp_path):
+    def unexpected_corroboration(_asset, _missing_day):
+        raise AssertionError("Multiple gaps must not enter pending state")
+
+    result = merge_crypto_history(
+        "BTC",
+        bars(["2026-10-30"]),
+        tmp_path / "accepted.csv",
+        tmp_path / "raw_btc.csv",
+        date(2026, 11, 1),
+        corroborate_missing_day=unexpected_corroboration,
+    )
+
+    assert result["status"] == "INVALID"
+    missing = next(
+        error for error in result["errors"]
+        if error["code"] == "missing_calendar_dates"
+    )
+    assert missing["dates"] == ["2026-10-31", "2026-11-01"]
