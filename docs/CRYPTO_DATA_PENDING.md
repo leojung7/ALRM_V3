@@ -9,8 +9,9 @@ The downloader may classify a crypto history as pending only when:
 - Yahoo/yfinance has no row for that date.
 - The accepted and incoming rows have no other continuity, duplicate-date,
   date, or OHLCV validation errors.
-- Binance and Kraken both return a valid, completed daily candle whose UTC
-  date matches the missing date.
+- Kraken returns a valid, completed daily candle whose UTC date matches the
+  missing date, and Binance either confirms the same candle or returns HTTP
+  451 specifically.
 
 For a pending result, the validator preserves prior accepted bars and accepts
 only the contiguous, validated Yahoo/yfinance history before the missing date.
@@ -24,8 +25,9 @@ The output uses `freshness_status: "DATA_PENDING"` and
 `signal_generation: "PENDING"`. It sets `signals_actionable`,
 `production_routing`, and `capital_authorized` to `false`, marks the asset
 monitoring-only, and includes the dated provider-lag warning and both
-corroboration results. A missing date that is no longer the newest completed
-UTC date, an additional gap, failed exchange corroboration, or any other
+corroboration results. Binance disagreement, any Binance error other than
+HTTP 451, Kraken disagreement or unavailability, a missing date that is no
+longer the newest completed UTC date, an additional gap, or any other
 validation error remains `DATA_INVALID` and withholds model outputs.
 
 Implementation surfaces: [`crypto_history.py`](../data/crypto_history.py),

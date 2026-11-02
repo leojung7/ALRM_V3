@@ -47,12 +47,16 @@ def _pending_report(day: str) -> dict:
         "dates": [day],
         "provider": "yahoo/yfinance",
         "exchange_corroboration": {
-            provider: {
+            "binance": {
+                "status": "HTTP_451",
+                "http_status": 451,
+                "detail": "HTTP Error 451: Unavailable For Legal Reasons",
+            },
+            "kraken": {
                 "status": "CONFIRMED",
                 "date": day,
                 "completed": True,
-            }
-            for provider in ("binance", "kraken")
+            },
         },
     }
 
@@ -166,7 +170,7 @@ def test_crypto_pending_computes_and_displays_all_models_non_actionably(
     assert "DATA_PENDING" in capsys.readouterr().out
 
 
-def test_pending_crypto_report_requires_both_completed_exchange_bars(
+def test_pending_crypto_report_requires_kraken_confirmation_and_binance_451(
     tmp_path,
     monkeypatch,
 ):
@@ -181,6 +185,42 @@ def test_pending_crypto_report_requires_both_completed_exchange_bars(
             "BTC": {
                 "status": "PENDING",
                 "completed_through": "2026-11-01",
+                "errors": [],
+                "warnings": [warning],
+                "output_sha256": hashlib.sha256(
+                    csv_path.read_bytes()
+                ).hexdigest(),
+            },
+        },
+    }))
+    monkeypatch.setattr(runner, "CRYPTO_VALIDATION_FILE", report_path)
+
+    _, errors = runner.crypto_validation_result("BTC", csv_path)
+
+    assert any(
+        error["code"] == "pending_validation_report_invalid"
+        for error in errors
+    )
+
+
+def test_pending_crypto_report_rejects_non_451_binance_unavailability(
+    tmp_path,
+    monkeypatch,
+):
+    csv_path = tmp_path / "raw_btc.csv"
+    _crypto_bars(csv_path)
+    warning = _pending_report("2026-11-01")
+    warning["exchange_corroboration"]["binance"] = {
+        "status": "UNAVAILABLE",
+        "http_status": 429,
+        "detail": "HTTP Error 429: Too Many Requests",
+    }
+    report_path = tmp_path / "crypto_validation.json"
+    report_path.write_text(json.dumps({
+        "completed_through": "2026-11-01",
+        "assets": {
+            "BTC": {
+                "status": "PENDING",
                 "errors": [],
                 "warnings": [warning],
                 "output_sha256": hashlib.sha256(
