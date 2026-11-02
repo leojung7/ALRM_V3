@@ -267,22 +267,44 @@ def crypto_validation_result(
             and warnings[0].get("provider") == "yahoo/yfinance"
             and warnings[0].get("dates") == [completed_through]
             and isinstance(warnings[0].get("exchange_corroboration"), dict)
-            and all(
-                isinstance(
-                    warnings[0]["exchange_corroboration"].get(provider),
-                    dict,
-                )
-                and warnings[0]["exchange_corroboration"][provider].get(
-                    "status"
-                ) == "CONFIRMED"
-                and warnings[0]["exchange_corroboration"][provider].get(
-                    "date"
-                ) == completed_through
-                and warnings[0]["exchange_corroboration"][provider].get(
-                    "completed"
-                ) is True
-                for provider in ("binance", "kraken")
+            and isinstance(
+                warnings[0]["exchange_corroboration"].get("binance"),
+                dict,
             )
+            and (
+                (
+                    warnings[0]["exchange_corroboration"]["binance"].get(
+                        "status"
+                    ) == "CONFIRMED"
+                    and warnings[0]["exchange_corroboration"]["binance"].get(
+                        "date"
+                    ) == completed_through
+                    and warnings[0]["exchange_corroboration"]["binance"].get(
+                        "completed"
+                    ) is True
+                )
+                or (
+                    warnings[0]["exchange_corroboration"]["binance"].get(
+                        "status"
+                    ) == "HTTP_451"
+                    and warnings[0]["exchange_corroboration"]["binance"].get(
+                        "http_status"
+                    ) == 451
+                )
+            )
+            and isinstance(
+                warnings[0]["exchange_corroboration"].get("kraken"),
+                dict,
+            )
+            and warnings[0]["exchange_corroboration"]["kraken"].get(
+                "status"
+            ) == "CONFIRMED"
+            and warnings[0]["exchange_corroboration"]["kraken"].get(
+                "date"
+            ) == completed_through
+            and warnings[0]["exchange_corroboration"]["kraken"].get(
+                "completed"
+            ) is True
         )
         if errors or not pending_warning_is_valid:
             errors.append({

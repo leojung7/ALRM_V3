@@ -1,6 +1,6 @@
 from datetime import date, datetime, time, timedelta, timezone
 import json
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -78,6 +78,14 @@ def _binance_bar(
                 "limit": 3,
             },
         )
+    except HTTPError as exc:
+        if exc.code == 451:
+            return {
+                "status": "HTTP_451",
+                "http_status": exc.code,
+                "detail": str(exc),
+            }
+        return _failure("UNAVAILABLE", str(exc))
     except (OSError, TimeoutError, URLError, ValueError) as exc:
         return _failure("UNAVAILABLE", str(exc))
 

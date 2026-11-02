@@ -234,17 +234,36 @@ def merge_crypto_history(
             asset,
             completed_through,
         )
+        binance = (
+            exchange_corroboration.get("binance")
+            if isinstance(exchange_corroboration, dict)
+            else None
+        )
+        kraken = (
+            exchange_corroboration.get("kraken")
+            if isinstance(exchange_corroboration, dict)
+            else None
+        )
+        binance_confirms = (
+            isinstance(binance, dict)
+            and binance.get("status") == "CONFIRMED"
+            and binance.get("date") == completed_label
+            and binance.get("completed") is True
+        )
+        binance_blocked_by_451 = (
+            isinstance(binance, dict)
+            and binance.get("status") == "HTTP_451"
+            and binance.get("http_status") == 451
+        )
+        kraken_confirms = (
+            isinstance(kraken, dict)
+            and kraken.get("status") == "CONFIRMED"
+            and kraken.get("date") == completed_label
+            and kraken.get("completed") is True
+        )
         pending = (
-            isinstance(exchange_corroboration, dict)
-            and all(
-                isinstance(exchange_corroboration.get(provider), dict)
-                and exchange_corroboration[provider].get("status")
-                == "CONFIRMED"
-                and exchange_corroboration[provider].get("date")
-                == completed_label
-                and exchange_corroboration[provider].get("completed") is True
-                for provider in ("binance", "kraken")
-            )
+            (binance_confirms or binance_blocked_by_451)
+            and kraken_confirms
         )
         if pending:
             warnings.append({

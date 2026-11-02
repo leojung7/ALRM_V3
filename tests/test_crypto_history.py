@@ -140,6 +140,21 @@ def confirmed_exchange_bars(day="2026-11-01"):
     }
 
 
+def binance_451_with_kraken_confirmation(day="2026-11-01"):
+    return {
+        "binance": {
+            "status": "HTTP_451",
+            "http_status": 451,
+            "detail": "HTTP Error 451: Unavailable For Legal Reasons",
+        },
+        "kraken": {
+            "status": "CONFIRMED",
+            "date": day,
+            "completed": True,
+        },
+    }
+
+
 def test_newest_day_gap_with_exchange_corroboration_is_pending(tmp_path):
     accepted_path = tmp_path / "accepted.csv"
     output_path = tmp_path / "raw_btc.csv"
@@ -167,6 +182,27 @@ def test_newest_day_gap_with_exchange_corroboration_is_pending(tmp_path):
     expected_dates = ["2026-10-30", "2026-10-31"]
     assert pd.read_csv(accepted_path)["Date"].tolist() == expected_dates
     assert pd.read_csv(output_path)["Date"].tolist() == expected_dates
+
+
+def test_newest_day_gap_with_binance_451_and_kraken_confirmation_is_pending(
+    tmp_path,
+):
+    result = merge_crypto_history(
+        "BTC",
+        bars(["2026-10-30", "2026-10-31"]),
+        tmp_path / "accepted.csv",
+        tmp_path / "raw_btc.csv",
+        date(2026, 11, 1),
+        corroborate_missing_day=lambda _asset, _day: (
+            binance_451_with_kraken_confirmation()
+        ),
+    )
+
+    assert result["status"] == "PENDING"
+    corroboration = result["warnings"][0]["exchange_corroboration"]
+    assert corroboration["binance"]["status"] == "HTTP_451"
+    assert corroboration["binance"]["http_status"] == 451
+    assert corroboration["kraken"]["status"] == "CONFIRMED"
 
 
 def test_pending_merge_preserves_previous_accepted_dates(tmp_path):
@@ -218,6 +254,51 @@ def test_newest_day_gap_without_both_exchange_bars_is_invalid(tmp_path):
 
     assert result["status"] == "INVALID"
     assert result["warnings"] == []
+    assert result["errors"][0]["code"] == "exchange_corroboration_failed"
+
+
+def test_pending_rejects_binance_disagreement_or_other_unavailability(
+    tmp_path,
+):
+    for binance_status in ("MISSING", "UNAVAILABLE", "INVALID_OHLCV"):
+        evidence = confirmed_exchange_bars()
+        evidence["binance"] = {
+            "status": binance_status,
+            "date": "2026-11-01",
+            "completed": False,
+            "http_status": 429 if binance_status == "UNAVAILABLE" else None,
+        }
+        result = merge_crypto_history(
+            "BTC",
+            bars(["2026-10-30", "2026-10-31"]),
+            tmp_path / f"accepted_{binance_status}.csv",
+            tmp_path / f"raw_{binance_status}.csv",
+            date(2026, 11, 1),
+            corroborate_missing_day=lambda _asset, _day: evidence,
+        )
+        assert result["status"] == "INVALID"
+        assert result["errors"][0]["code"] == "exchange_corroboration_failed"
+
+
+def test_pending_rejects_kraken_disagreement_even_when_binance_is_451(
+    tmp_path,
+):
+    evidence = binance_451_with_kraken_confirmation()
+    evidence["kraken"] = {
+        "status": "MISSING",
+        "date": "2026-11-01",
+        "completed": False,
+    }
+    result = merge_crypto_history(
+        "BTC",
+        bars(["2026-10-30", "2026-10-31"]),
+        tmp_path / "accepted.csv",
+        tmp_path / "raw_btc.csv",
+        date(2026, 11, 1),
+        corroborate_missing_day=lambda _asset, _day: evidence,
+    )
+
+    assert result["status"] == "INVALID"
     assert result["errors"][0]["code"] == "exchange_corroboration_failed"
 
 
