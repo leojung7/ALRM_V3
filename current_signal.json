@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-02 01:26:29 UTC",
+  "timestamp": "2026-11-02 03:26:24 UTC",
   "system": "ALRM_V3",
   "version": "production-option-ac-iwm-monitoring-matrix",
   "production_model": "OPTION_AC_V1",
@@ -106,7 +106,7 @@
       "signal_generation": "GENERATED",
       "stale_count": 0,
       "expected_as_of": "2026-10-30",
-      "data_sha256": "6ead6adf7ea973a6b10b187edd425a98fc415ab7d28bf570a3a64da227235637",
+      "data_sha256": "b1dc97ad3b1fa8cf15ae9636e10757fffa849e4bafb093c3b4c4e2fe3950157e",
       "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
     },
     "BTC": {
@@ -129,7 +129,7 @@
       "signal_generation": "WITHHELD",
       "stale_count": 1,
       "expected_as_of": "2026-11-01",
-      "data_sha256": "c9762e0355938b5fd4156db2fd07c7ea3f234cadcf14bf2cc993851eaf9b7056",
+      "data_sha256": "ee769f4d366748349c1f8bcc398f9b62625b3e366f72b3b8d9157dacd1f12d05",
       "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
     },
     "ETH": {
@@ -152,7 +152,7 @@
       "signal_generation": "WITHHELD",
       "stale_count": 1,
       "expected_as_of": "2026-11-01",
-      "data_sha256": "2c1c34fde3e71402ed3e6aa50827ba98dee8cc9c56448842b1337b8addb94e0e",
+      "data_sha256": "fa945558d56df0fb7fc49be8803c6116f95b7ae6ce7bb2e25e2edf7540297f03",
       "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
     },
     "SOL": {
@@ -175,7 +175,7 @@
       "signal_generation": "WITHHELD",
       "stale_count": 1,
       "expected_as_of": "2026-11-01",
-      "data_sha256": "4c3e9c629cf4a5fa9abee0a5c5d34212a18e1e1ea3a77eaeead8c12910a3c2fc",
+      "data_sha256": "923ef30074bf39c863c890e4ff2be69542ee01b51e2f9569b1c66788c9fd9c45",
       "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
     }
   }
