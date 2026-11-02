@@ -229,6 +229,8 @@ logs/*.csv
 
 # Local market data
 data/raw_*.csv
+data/accepted_crypto/
+data/crypto_validation.json
 
 # Temporary reports
 reports/temp/

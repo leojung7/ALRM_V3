@@ -3,7 +3,7 @@ name: ALRM V3 Daily
 on:
   workflow_dispatch:
   schedule:
-    - cron: "23 0 * * *"
+    - cron: "0 1 * * *"
 
 permissions:
   contents: write
@@ -128,6 +128,13 @@ jobs:
               git show "origin/$LOG_BRANCH:logs/signal_history.csv" \
                 > logs/signal_history.csv
             fi
+            mkdir -p data/accepted_crypto
+            for asset in btc eth sol; do
+              source="data/accepted_crypto/raw_${asset}.csv"
+              if git cat-file -e "origin/$LOG_BRANCH:$source" 2>/dev/null; then
+                git show "origin/$LOG_BRANCH:$source" > "$source"
+              fi
+            done
           else
             echo "No forward-log branch exists yet; this is the initial run."
           fi
@@ -175,6 +182,7 @@ jobs:
 
           python - <<'PY'
           from pathlib import Path
+          import json
           import sys
 
           import numpy as np
@@ -193,11 +201,44 @@ jobs:
           ]
 
           errors = []
+          crypto_status_path = data_dir / "crypto_validation.json"
+          crypto_status = {}
+          if crypto_status_path.is_file():
+              try:
+                  parsed_status = json.loads(
+                      crypto_status_path.read_text(encoding="utf-8")
+                  )
+                  if (
+                      isinstance(parsed_status, dict)
+                      and isinstance(parsed_status.get("assets"), dict)
+                  ):
+                      crypto_status = parsed_status["assets"]
+                  else:
+                      print(
+                          "Crypto validation report has an invalid schema."
+                      )
+              except (OSError, ValueError, AttributeError) as exc:
+                  print("Crypto validation report unreadable:", exc)
+          crypto_files = {
+              "raw_btc.csv": "BTC",
+              "raw_eth.csv": "ETH",
+              "raw_sol.csv": "SOL",
+          }
 
           print("Repository root:", root)
           print("Data directory:", data_dir)
 
           for name in required:
+              if name in crypto_files:
+                  status = crypto_status.get(
+                      crypto_files[name], {}
+                  )
+                  print(
+                      f"{crypto_files[name]} crypto validation:",
+                      json.dumps(status, indent=2),
+                  )
+                  continue
+
               path = data_dir / name
               print(f"\nChecking {path}")
 
@@ -289,7 +330,10 @@ jobs:
                   print(" -", error)
               sys.exit(1)
 
-          print("\nAll market-data files passed validation.")
+          print(
+              "\nEquity market-data files passed validation; "
+              "crypto validation is enforced by the signal runner."
+          )
           PY
 
       # 7. VERIFY EXACT ENGINE INPUT PATH
@@ -313,10 +357,7 @@ jobs:
           for file in \
             "$SPX" \
             "$GITHUB_WORKSPACE/data/raw_ndx.csv" \
-            "$GITHUB_WORKSPACE/data/raw_iwm.csv" \
-            "$GITHUB_WORKSPACE/data/raw_btc.csv" \
-            "$GITHUB_WORKSPACE/data/raw_eth.csv" \
-            "$GITHUB_WORKSPACE/data/raw_sol.csv"
+            "$GITHUB_WORKSPACE/data/raw_iwm.csv"
           do
             if [[ ! -s "$file" ]]; then
               echo "::error::Required input is missing or empty: $file"
@@ -453,6 +494,7 @@ jobs:
             logs/signal_history_v2.csv
             logs/signal_history_v2_pre_directive.csv
             reports/shadow_monitor/latest_report.csv
+            data/crypto_validation.json
             data/raw_spx.csv
             data/raw_ndx.csv
             data/raw_iwm.csv
@@ -490,7 +532,8 @@ jobs:
 
           mkdir -p \
             "$LOGDIR/logs" \
-            "$LOGDIR/reports/shadow_monitor"
+            "$LOGDIR/reports/shadow_monitor" \
+            "$LOGDIR/data/accepted_crypto"
 
           if [[ -d "$LOGDIR/daily" ]]; then
             rm -rf "$LOGDIR/daily"
@@ -513,6 +556,12 @@ jobs:
             cp reports/shadow_monitor/latest_report.csv \
               "$LOGDIR/reports/shadow_monitor/latest_report.csv"
           fi
+          for asset in btc eth sol; do
+            source="data/accepted_crypto/raw_${asset}.csv"
+            if [[ -s "$source" ]]; then
+              cp "$source" "$LOGDIR/$source"
+            fi
+          done
 
           cd "$LOGDIR"
 
@@ -521,6 +570,12 @@ jobs:
             "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add -A
+          for asset in btc eth sol; do
+            accepted="data/accepted_crypto/raw_${asset}.csv"
+            if [[ -s "$accepted" ]]; then
+              git add -f -- "$accepted"
+            fi
+          done
 
           if git diff --cached --quiet; then
             echo "No persistent log changes."

@@ -1,9 +1,27 @@
+from datetime import datetime, timezone
+import hashlib
+import json
 from pathlib import Path
 import sys
 import time
 
 import pandas as pd
 import yfinance as yf
+
+if __package__:
+    from .crypto_history import (
+        CRYPTO_ASSETS,
+        CRYPTO_COLUMNS,
+        merge_crypto_history,
+        utc_completed_through,
+    )
+else:
+    from crypto_history import (
+        CRYPTO_ASSETS,
+        CRYPTO_COLUMNS,
+        merge_crypto_history,
+        utc_completed_through,
+    )
 
 
 # ============================================================
@@ -12,6 +30,8 @@ import yfinance as yf
 
 # Anchor ROOT to the repository root directory (one level up from 'data/')
 ROOT = Path(__file__).resolve().parent.parent / "data"
+ACCEPTED_CRYPTO = ROOT / "accepted_crypto"
+CRYPTO_VALIDATION = ROOT / "crypto_validation.json"
 
 TICKERS = {
     "^GSPC": "raw_spx.csv",
@@ -151,16 +171,128 @@ def download_ticker(ticker, filename):
     ) from last_error
 
 
-def main():
+def download_crypto_ticker(ticker, filename, completed_through):
+    asset = ticker.split("-", maxsplit=1)[0]
+    accepted_path = ACCEPTED_CRYPTO / filename
+    output = ROOT / filename
+    has_accepted_history = accepted_path.is_file()
+    period = "1mo" if has_accepted_history else "max"
+    print(
+        f"\nDownloading {ticker} ({period}; monthly overlap when available)...",
+        flush=True,
+    )
+
+    last_error = None
+    for attempt in range(1, 4):
+        try:
+            df = yf.download(
+                ticker,
+                period=period,
+                interval="1d",
+                auto_adjust=True,
+                ignore_tz=True,
+                progress=False,
+                threads=False,
+                timeout=30,
+            )
+            result = merge_crypto_history(
+                asset,
+                df,
+                accepted_path,
+                output,
+                completed_through,
+            )
+            print(
+                f"[CRYPTO VALIDATION] {asset}: "
+                f"status={result['status']}; "
+                f"provider_latest={result['provider_latest_date']}; "
+                f"accepted_as_of={result['accepted_as_of']}",
+                flush=True,
+            )
+            result["output_sha256"] = hashlib.sha256(
+                output.read_bytes()
+            ).hexdigest()
+            for error in result["errors"]:
+                print(
+                    f"[CRYPTO VALIDATION] {asset}: {error}",
+                    file=sys.stderr,
+                    flush=True,
+                )
+            return result
+        except Exception as exc:
+            last_error = exc
+            print(
+                f"Attempt {attempt}/3 failed for {ticker}: {exc}",
+                file=sys.stderr,
+                flush=True,
+            )
+            if attempt < 3:
+                time.sleep(attempt * 2)
+
+    result = merge_crypto_history(
+        asset,
+        pd.DataFrame(columns=CRYPTO_COLUMNS),
+        accepted_path,
+        output,
+        completed_through,
+    )
+    result["errors"].insert(0, {
+        "code": "download_failed",
+        "dates": [completed_through.isoformat()],
+        "detail": str(last_error),
+    })
+    result["status"] = "INVALID"
+    result["output_sha256"] = hashlib.sha256(
+        output.read_bytes()
+    ).hexdigest()
+    print(
+        f"[CRYPTO VALIDATION] {asset}: download failed; "
+        f"expected through {completed_through.isoformat()}",
+        file=sys.stderr,
+        flush=True,
+    )
+    return result
+
+
+def write_validation_report(report):
+    temporary = CRYPTO_VALIDATION.with_name(
+        CRYPTO_VALIDATION.name + ".tmp"
+    )
+    temporary.write_text(
+        json.dumps(report, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    temporary.replace(CRYPTO_VALIDATION)
+
+
+def main(now=None):
     ROOT.mkdir(parents=True, exist_ok=True)
+    ACCEPTED_CRYPTO.mkdir(parents=True, exist_ok=True)
+    completed_through = utc_completed_through(now)
 
     print("=" * 60)
     print("ALRM V3 MARKET DATA UPDATE")
     print(f"Output directory: {ROOT}")
+    print(f"Crypto completed through: {completed_through.isoformat()}")
     print("=" * 60, flush=True)
 
+    crypto_results = {}
     for ticker, filename in TICKERS.items():
-        download_ticker(ticker, filename)
+        if ticker.split("-", maxsplit=1)[0] in CRYPTO_ASSETS:
+            result = download_crypto_ticker(
+                ticker,
+                filename,
+                completed_through,
+            )
+            crypto_results[result["asset"]] = result
+        else:
+            download_ticker(ticker, filename)
+
+    write_validation_report({
+        "completed_through": completed_through.isoformat(),
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "assets": crypto_results,
+    })
 
     print("\nFinal output files:", flush=True)
 

@@ -62,6 +62,7 @@ OUTPUT_JSON = ROOT_DIR / "current_signal.json"
 LOG_DIR = ROOT_DIR / "logs"
 HISTORY_FILE = LOG_DIR / "signal_history_v2.csv"
 LEGACY_HISTORY_FILE = LOG_DIR / "signal_history.csv"
+CRYPTO_VALIDATION_FILE = ROOT_DIR / "data" / "crypto_validation.json"
 
 ASSET_ORDER = ("SPX", "NDX", "IWM", "BTC", "ETH", "SOL")
 
@@ -196,11 +197,81 @@ def update_global_freshness_status(
 ) -> None:
     if asset == "IWM":
         return
-    if freshness_status == "STALE_FIRST":
+    if freshness_status in {"STALE_FIRST", "DATA_INVALID"}:
         output["status"] = "PARTIAL_STALE"
         output["signals_actionable"] = False
     elif freshness_status == "BEAR_FLOOR" and output["status"] == "OK":
         output["status"] = "BEAR_FLOOR_OVERRIDE"
+
+
+def crypto_validation_result(
+    asset: str,
+    data_path: Path,
+) -> tuple[dict, list[dict]]:
+    if not CRYPTO_VALIDATION_FILE.is_file():
+        return {}, [{
+            "code": "validation_report_missing",
+            "dates": [],
+        }]
+
+    try:
+        report = json.loads(
+            CRYPTO_VALIDATION_FILE.read_text(encoding="utf-8")
+        )
+    except (OSError, json.JSONDecodeError) as exc:
+        return {}, [{
+            "code": "validation_report_unreadable",
+            "dates": [],
+            "detail": str(exc),
+        }]
+
+    if not isinstance(report, dict) or not isinstance(
+        report.get("assets"),
+        dict,
+    ):
+        return {}, [{
+            "code": "validation_report_schema_invalid",
+            "dates": [],
+        }]
+
+    asset_report = report["assets"].get(asset)
+    if not isinstance(asset_report, dict):
+        return {}, [{
+            "code": "asset_validation_status_missing",
+            "dates": [],
+        }]
+
+    reported_errors = asset_report.get("errors", [])
+    if not isinstance(reported_errors, list) or any(
+        not isinstance(error, dict) for error in reported_errors
+    ):
+        reported_errors = [{
+            "code": "asset_validation_errors_invalid",
+            "dates": [],
+        }]
+    errors = list(reported_errors)
+    if asset_report.get("status") != "VALID" and not errors:
+        errors.append({
+            "code": "asset_validation_failed",
+            "dates": [],
+        })
+
+    expected_hash = asset_report.get("output_sha256")
+    if not data_path.is_file():
+        errors.append({
+            "code": "accepted_csv_missing",
+            "dates": [],
+        })
+    elif (
+        not expected_hash
+        or hashlib.sha256(data_path.read_bytes()).hexdigest()
+        != expected_hash
+    ):
+        errors.append({
+            "code": "accepted_csv_hash_mismatch",
+            "dates": [],
+        })
+    return asset_report, errors
 
 
 def find_previous_valid_exposures(
@@ -954,7 +1025,8 @@ def validate_signal_output(
             )
         is_withheld = record["signal_generation"] == "WITHHELD"
         if is_withheld and not (
-            record.get("freshness_status") == "STALE_FIRST"
+            record.get("freshness_status")
+            in {"STALE_FIRST", "DATA_INVALID"}
             and record.get("state") == "STALE"
             and production_signal == "MISSING"
             and shadow_signal == "MISSING"
@@ -962,6 +1034,14 @@ def validate_signal_output(
         ):
             raise ValueError(
                 f"Signal output for {asset} has inconsistent withheld state"
+            )
+        if (
+            record.get("freshness_status") == "DATA_INVALID"
+            and not record.get("data_validation_errors")
+        ):
+            raise ValueError(
+                f"Signal output for {asset} is DATA_INVALID without "
+                "validation errors"
             )
         if not is_withheld and (
             production_signal == "MISSING" or shadow_signal == "MISSING"
@@ -1097,6 +1177,87 @@ def main() -> None:
             )
             continue
 
+        if asset in CRYPTO:
+            validation, validation_errors = crypto_validation_result(
+                asset,
+                path,
+            )
+            if validation_errors:
+                expected = expected_data_as_of(asset, now)
+                as_of = validation.get("accepted_as_of")
+                if as_of:
+                    try:
+                        stale_count = check_freshness(
+                            asset,
+                            as_of,
+                            now,
+                        ).stale_count
+                    except (TypeError, ValueError) as exc:
+                        validation_errors.append({
+                            "code": "invalid_accepted_as_of",
+                            "dates": [str(as_of)],
+                            "detail": str(exc),
+                        })
+                        as_of = None
+                        stale_count = 1
+                else:
+                    stale_count = 1
+
+                previous_exposures = find_previous_valid_exposures(
+                    asset,
+                    HISTORY_FILE,
+                )
+                if previous_exposures is None:
+                    carried = {
+                        "production_exposure": None,
+                        "shadow_exposure": None,
+                    }
+                else:
+                    carried = {
+                        "production_exposure": previous_exposures[0],
+                        "shadow_exposure": previous_exposures[1],
+                    }
+                data_sha256 = (
+                    hashlib.sha256(path.read_bytes()).hexdigest()
+                    if path.is_file()
+                    else None
+                )
+                update_global_freshness_status(
+                    output,
+                    asset,
+                    "DATA_INVALID",
+                )
+                output["assets"][asset] = {
+                    "production_model": PRODUCTION_MODEL,
+                    "production_signal": "MISSING",
+                    "production_exposure": carried["production_exposure"],
+                    "shadow_model": SHADOW_MODEL,
+                    "shadow_signal": "MISSING",
+                    "shadow_exposure": carried["shadow_exposure"],
+                    "shadow_capital_authorized": False,
+                    "asset_scope": "ALRM_V3",
+                    "signals_actionable": False,
+                    "iwm_voltarget_model": "",
+                    "iwm_voltarget_exposure": None,
+                    "monitoring_only": False,
+                    "owner_decision": "",
+                    "as_of": as_of,
+                    "freshness_status": "DATA_INVALID",
+                    "state": "STALE",
+                    "signal_generation": "WITHHELD",
+                    "stale_count": stale_count,
+                    "expected_as_of": expected.isoformat(),
+                    "data_sha256": data_sha256,
+                    "runner_sha256": runner_sha256,
+                    "data_validation_errors": validation_errors,
+                }
+                for error in validation_errors:
+                    print(
+                        f"[CRYPTO VALIDATION] {asset}: {error}",
+                        file=sys.stderr,
+                    )
+                continue
+
         print("\n========== SPX PATH DIAGNOSTICS ==========")
         print("Working directory:", os.getcwd())
         print("Runner location:", Path(__file__).resolve())
@@ -1163,6 +1324,7 @@ def main() -> None:
                 "expected_as_of": freshness.expected_as_of.isoformat(),
                 "data_sha256": data_sha256,
                 "runner_sha256": runner_sha256,
+                "data_validation_errors": [],
             }
             print(
                 f"[FRESHNESS] {asset}: stale_count={freshness.stale_count}; "
@@ -1241,6 +1403,7 @@ def main() -> None:
             "expected_as_of": freshness.expected_as_of.isoformat(),
             "data_sha256": data_sha256,
             "runner_sha256": runner_sha256,
+            "data_validation_errors": [],
         }
 
         if asset == "IWM":
