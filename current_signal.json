@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-02 03:26:24 UTC",
+  "timestamp": "2026-11-02 03:34:58 UTC",
   "system": "ALRM_V3",
   "version": "production-option-ac-iwm-monitoring-matrix",
   "production_model": "OPTION_AC_V1",
@@ -7,7 +7,7 @@
   "shadow_capital_authorized": false,
   "status": "PARTIAL_STALE",
   "signals_actionable": false,
-  "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd",
+  "runner_sha256": "76d25d2963068b0dfc88ebba472e5a0cb13dd92abf4f00529fefb4966e4e1918",
   "ALRM_IWM_SHADOW_START_DATE": "2026-10-25",
   "ALRM_FREEZE_DAY": null,
   "PERIOD_TYPE": "HISTORICAL",
@@ -61,7 +61,8 @@
       "stale_count": 0,
       "expected_as_of": "2026-10-30",
       "data_sha256": "c68c139ba9744d004c49efa680bfbbe11e3587ecc14b01cd0b3a0ec31ee3ed57",
-      "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
+      "runner_sha256": "76d25d2963068b0dfc88ebba472e5a0cb13dd92abf4f00529fefb4966e4e1918",
+      "data_validation_errors": []
     },
     "NDX": {
       "production_model": "OPTION_AC_V1",
@@ -84,7 +85,8 @@
       "stale_count": 0,
       "expected_as_of": "2026-10-30",
       "data_sha256": "810b8b84d9a8b8f1699d6caae3b45c51b98204de3bc9def92d4504653e55dc00",
-      "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
+      "runner_sha256": "76d25d2963068b0dfc88ebba472e5a0cb13dd92abf4f00529fefb4966e4e1918",
+      "data_validation_errors": []
     },
     "IWM": {
       "production_model": "OPTION_AC_V1",
@@ -106,8 +108,9 @@
       "signal_generation": "GENERATED",
       "stale_count": 0,
       "expected_as_of": "2026-10-30",
-      "data_sha256": "b1dc97ad3b1fa8cf15ae9636e10757fffa849e4bafb093c3b4c4e2fe3950157e",
-      "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
+      "data_sha256": "25040ed573d3fc02b2ea147e194bcce5b0af0e4fa1208e93ad9add116c15f395",
+      "runner_sha256": "76d25d2963068b0dfc88ebba472e5a0cb13dd92abf4f00529fefb4966e4e1918",
+      "data_validation_errors": []
     },
     "BTC": {
       "production_model": "OPTION_AC_V1",
@@ -124,13 +127,21 @@
       "monitoring_only": false,
       "owner_decision": "",
       "as_of": "2026-10-31",
-      "freshness_status": "STALE_FIRST",
+      "freshness_status": "DATA_INVALID",
       "state": "STALE",
       "signal_generation": "WITHHELD",
       "stale_count": 1,
       "expected_as_of": "2026-11-01",
-      "data_sha256": "ee769f4d366748349c1f8bcc398f9b62625b3e366f72b3b8d9157dacd1f12d05",
-      "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
+      "data_sha256": "3ea0a4f16a5cf5f6a4c789d846a605298cb3449b929e2cfca6b53a2dad54debe",
+      "runner_sha256": "76d25d2963068b0dfc88ebba472e5a0cb13dd92abf4f00529fefb4966e4e1918",
+      "data_validation_errors": [
+        {
+          "code": "missing_calendar_dates",
+          "dates": [
+            "2026-11-01"
+          ]
+        }
+      ]
     },
     "ETH": {
       "production_model": "OPTION_AC_V1",
@@ -147,13 +158,21 @@
       "monitoring_only": false,
       "owner_decision": "",
       "as_of": "2026-10-31",
-      "freshness_status": "STALE_FIRST",
+      "freshness_status": "DATA_INVALID",
       "state": "STALE",
       "signal_generation": "WITHHELD",
       "stale_count": 1,
       "expected_as_of": "2026-11-01",
-      "data_sha256": "fa945558d56df0fb7fc49be8803c6116f95b7ae6ce7bb2e25e2edf7540297f03",
-      "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
+      "data_sha256": "3ea0a4f16a5cf5f6a4c789d846a605298cb3449b929e2cfca6b53a2dad54debe",
+      "runner_sha256": "76d25d2963068b0dfc88ebba472e5a0cb13dd92abf4f00529fefb4966e4e1918",
+      "data_validation_errors": [
+        {
+          "code": "missing_calendar_dates",
+          "dates": [
+            "2026-11-01"
+          ]
+        }
+      ]
     },
     "SOL": {
       "production_model": "OPTION_AC_V1",
@@ -170,13 +189,21 @@
       "monitoring_only": false,
       "owner_decision": "",
       "as_of": "2026-10-31",
-      "freshness_status": "STALE_FIRST",
+      "freshness_status": "DATA_INVALID",
       "state": "STALE",
       "signal_generation": "WITHHELD",
       "stale_count": 1,
       "expected_as_of": "2026-11-01",
-      "data_sha256": "923ef30074bf39c863c890e4ff2be69542ee01b51e2f9569b1c66788c9fd9c45",
-      "runner_sha256": "be085dd41b4aa43b0b882e64c3020d0d0115b13ea71c1803bd3970af60e432dd"
+      "data_sha256": "3ea0a4f16a5cf5f6a4c789d846a605298cb3449b929e2cfca6b53a2dad54debe",
+      "runner_sha256": "76d25d2963068b0dfc88ebba472e5a0cb13dd92abf4f00529fefb4966e4e1918",
+      "data_validation_errors": [
+        {
+          "code": "missing_calendar_dates",
+          "dates": [
+            "2026-11-01"
+          ]
+        }
+      ]
     }
   }
 }
