@@ -83,6 +83,24 @@ def test_stale_assets_without_valid_history_generate_bootstrap_records(
     monkeypatch.setattr(live_runner, "OUTPUT_JSON", tmp_path / "current_signal.json")
     monkeypatch.setattr(live_runner, "DATA_FILES", data_files)
     monkeypatch.setattr(live_runner, "IWM_DATA_FILE", tmp_path / "raw_iwm.csv")
+    validation_path = tmp_path / "crypto_validation.json"
+    monkeypatch.setattr(
+        live_runner,
+        "CRYPTO_VALIDATION_FILE",
+        validation_path,
+    )
+    validation_assets = {}
+    for asset in ("BTC", "ETH", "SOL"):
+        path = data_files[asset]
+        validation_assets[asset] = {
+            "status": "VALID",
+            "accepted_as_of": pd.read_csv(path)["Date"].iloc[-1],
+            "output_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "errors": [],
+        }
+    validation_path.write_text(json.dumps({
+        "assets": validation_assets,
+    }))
 
     history_path.parent.mkdir(parents=True, exist_ok=True)
     invalid_btc_history = {
@@ -152,6 +170,35 @@ def test_stale_assets_without_valid_history_generate_bootstrap_records(
     log = capsys.readouterr().out
     assert "[BOOTSTRAP] IWM: no prior valid exposure pair" in log
     assert "[BOOTSTRAP] BTC: no prior valid exposure pair" in log
+
+    validation_assets["BTC"] = {
+        "status": "INVALID",
+        "accepted_as_of": "2026-10-30",
+        "output_sha256": hashlib.sha256(
+            data_files["BTC"].read_bytes()
+        ).hexdigest(),
+        "errors": [{
+            "code": "missing_calendar_dates",
+            "dates": ["2026-10-31"],
+        }],
+    }
+    validation_path.write_text(json.dumps({
+        "assets": validation_assets,
+    }))
+    history = pd.read_csv(history_path)
+    history[history["asset"] != "BTC"].to_csv(history_path, index=False)
+    live_runner.main()
+    invalid_output = json.loads(
+        (tmp_path / "current_signal.json").read_text()
+    )
+    invalid_btc = invalid_output["assets"]["BTC"]
+    assert invalid_btc["freshness_status"] == "DATA_INVALID"
+    assert invalid_btc["signal_generation"] == "WITHHELD"
+    assert invalid_btc["data_validation_errors"][0]["dates"] == [
+        "2026-10-31"
+    ]
+    assert invalid_btc["production_exposure"] is None
+    assert invalid_btc["shadow_exposure"] is None
 
 
 def test_signal_output_requires_all_six_production_signals_in_canonical_order():
