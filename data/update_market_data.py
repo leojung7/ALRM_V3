@@ -119,7 +119,7 @@ def download_ticker(ticker, filename):
 
     for attempt in range(1, 4):
         try:
-            df = yf.download(
+            downloaded = yf.download(
                 ticker,
                 period="max",
                 auto_adjust=True,
@@ -128,7 +128,67 @@ def download_ticker(ticker, filename):
                 timeout=30,
             )
 
-            df = normalize_dataframe(df, ticker)
+            df = normalize_dataframe(downloaded, ticker)
+
+            if ticker == "IWM":
+                latest_date = df["Date"].max()
+                raw_latest_date = pd.Timestamp(
+                    downloaded.index[-1]
+                ).date()
+                if raw_latest_date > latest_date.date():
+                    for refresh_attempt in range(1, 4):
+                        try:
+                            recent_download = yf.download(
+                                ticker,
+                                period="5d",
+                                auto_adjust=True,
+                                progress=False,
+                                threads=False,
+                                timeout=30,
+                            )
+                            recent = normalize_dataframe(
+                                recent_download,
+                                ticker,
+                            )
+                        except Exception as exc:
+                            print(
+                                "IWM recent refresh failed; retaining "
+                                f"max-history download: {exc}",
+                                file=sys.stderr,
+                                flush=True,
+                            )
+                            break
+                        newer_rows = recent[recent["Date"] > latest_date]
+                        raw_latest_date = pd.Timestamp(
+                            recent_download.index[-1]
+                        ).date()
+                        valid_latest_date = recent["Date"].max().date()
+                        if (
+                            raw_latest_date > latest_date.date()
+                            and valid_latest_date < raw_latest_date
+                        ):
+                            print(
+                                "IWM recent refresh returned an incomplete "
+                                f"{raw_latest_date} bar without a valid Close "
+                                f"(attempt {refresh_attempt}/3)",
+                                file=sys.stderr,
+                                flush=True,
+                            )
+                            if refresh_attempt < 3:
+                                time.sleep(refresh_attempt * 2)
+                            continue
+                        if not newer_rows.empty:
+                            df = pd.concat(
+                                [df, newer_rows],
+                                ignore_index=True,
+                            ).sort_values("Date")
+                            print(
+                                "IWM recent refresh added "
+                                f"{len(newer_rows)} newer row(s); "
+                                f"latest date: {df['Date'].iloc[-1]}",
+                                flush=True,
+                            )
+                        break
 
             # Write to a temporary file before replacing the old one.
             df.to_csv(temporary, index=False)
