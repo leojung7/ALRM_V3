@@ -154,11 +154,17 @@ def apply_deadband(x, band):
     return pd.Series(out, index=x.index)
 
 
-def dma_v1(close, ppy, windows=(100, 150, 200, 250), vol_win=40, target_vol=0.20,
+def dma_v1(close, ppy, windows=(50, 75, 150, 200), vol_win=40, target_vol=0.20,
            lower=0.05, upper=0.10, deadband=None):
     deadband = DMA_DEADBAND if deadband is None else deadband
     scores = [((close / close.rolling(w).mean() - 1 + lower) / upper).clip(0, 1) for w in windows]
-    trend = pd.concat(scores, axis=1).mean(axis=1)
+    trend = pd.concat(
+        scores,
+        axis=1
+    ).mean(
+        axis=1,
+        skipna=False
+    )
     vol = close.pct_change().rolling(vol_win).std() * np.sqrt(ppy)
     expo = (trend * (target_vol / vol).clip(0, 1)).fillna(0)
     return apply_deadband(expo, deadband)

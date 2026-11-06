@@ -53,18 +53,26 @@ def test_close():
 
 def compare(a, b, name):
 
-    diff = (
-        a - b
-    ).abs().max()
+    diff = (a - b).abs()
 
-    if diff > 1e-12:
+    max_diff = diff.max()
+
+    if max_diff > 1e-12:
+
+        idx = diff.idxmax()
+
+        print()
+        print("NAME:", name)
+        print("DATE:", idx)
+        print("MODEL:", a.loc[idx])
+        print("RUNNER:", b.loc[idx])
+        print("DIFF:", max_diff)
+
         raise AssertionError(
-            f"{name} mismatch: {diff}"
+            f"{name} mismatch: {max_diff}"
         )
 
-    print(
-        f"PASS: {name}"
-    )
+    print(f"PASS: {name}")
 
 
 close = test_close()

@@ -273,7 +273,7 @@ def test_iwm_monitor_files_match_frozen_model_hashes():
         "option_ac_v1.py":
             "8453a1d2da028f9c9e8b24e0f8ed98019d2b4c62690991f8595ddcca626865e0",
         "dma_v1.py":
-            "d38bb36cfdfb42292dc1bd80ad79f1d76c36ac514cf3bacb18a453268cc6f84f",
+            "96a34d76c386769435f37bfbd086a424e787711f2f92966348f0031024d2d027",
         "voltarget_v1.py":
             "09e30b89ccd314d503061c36a7ca8b429394405a037cd9390771f52eea7790f6",
     }

@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 
 DMA_V1_CFG = dict(
-    windows=[100, 150, 200, 250],
+    windows=[50, 75, 150, 200],
     vol_target=0.20,
     vol_window=40,
     trend_band=0.05,

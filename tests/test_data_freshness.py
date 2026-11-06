@@ -253,6 +253,38 @@ def test_shadow_monitor_writes_stale_status_then_fails():
             ) = old
 
 
+def test_shadow_monitor_falls_back_to_legacy_history(tmp_path, monkeypatch):
+    history_path = tmp_path / "signal_history.csv"
+    pd.DataFrame([{
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "asset": "SPX",
+        "production_exposure": 0.6,
+        "shadow_exposure": 0.4,
+        "production_signal": "RISK_ON",
+        "shadow_signal": "RISK_OFF",
+    }]).to_csv(history_path, index=False)
+    output_dir = tmp_path / "report"
+    monkeypatch.setattr(
+        monitor,
+        "HISTORY_FILE",
+        tmp_path / "missing_signal_history_v2.csv",
+    )
+    monkeypatch.setattr(monitor, "LEGACY_HISTORY_FILE", history_path)
+    monkeypatch.setattr(monitor, "OUTPUT_DIR", output_dir)
+    monkeypatch.setattr(
+        monitor,
+        "OUTPUT_FILE",
+        output_dir / "latest_report.csv",
+    )
+
+    monitor.build_report()
+    report = pd.read_csv(output_dir / "latest_report.csv")
+
+    assert len(report) == 1
+    assert report.iloc[0]["asset"] == "SPX"
+    assert report.iloc[0]["avg_production_exposure"] == 0.6
+
+
 def test_stale_first_carries_exposure_and_withholds_signals():
     with tempfile.TemporaryDirectory() as directory:
         history = Path(directory) / "history.csv"
