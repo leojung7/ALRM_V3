@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-07 01:22:38 UTC",
+  "timestamp": "2026-11-08 01:57:03 UTC",
   "system": "ALRM_V3",
   "version": "production-option-ac-iwm-monitoring-matrix",
   "production_model": "OPTION_AC_V1",
@@ -64,7 +64,7 @@
       "signal_generation": "GENERATED",
       "stale_count": 0,
       "expected_as_of": "2026-11-06",
-      "data_sha256": "761bb3cb92355ee84a53a74085dfeba5291b4f7de70e1a5273959acbcf01b7fc",
+      "data_sha256": "a76b5a8ce1a95e9c525925e9ae6222205ce74a9cafa21436e1eeafa03de5aca8",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
       "data_validation_errors": [],
       "validation_warnings": [],
@@ -92,7 +92,7 @@
       "signal_generation": "GENERATED",
       "stale_count": 0,
       "expected_as_of": "2026-11-06",
-      "data_sha256": "b17773b59af03ec50f590ac869ccd9666cd41c7e8e03e82df2b1e3fee7e57164",
+      "data_sha256": "8e0998638748e6a6a445a4b0363f3613699587f57121bfb027e3acd5ffa7afda",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
       "data_validation_errors": [],
       "validation_warnings": [],
@@ -100,27 +100,31 @@
     },
     "IWM": {
       "production_model": "OPTION_AC_V1",
-      "production_signal": "MISSING",
+      "production_signal": "RISK_OFF",
       "production_exposure": 0.1,
       "shadow_model": "DMA_V1",
-      "shadow_signal": "MISSING",
-      "shadow_exposure": 0.1783,
+      "shadow_signal": "RISK_ON",
+      "shadow_exposure": 0.2459,
       "shadow_capital_authorized": false,
+      "production_routing": false,
+      "capital_authorized": false,
       "asset_scope": "IWM_SHADOW_ONLY",
       "signals_actionable": false,
       "iwm_voltarget_model": "VOLTARGET_V1",
-      "iwm_voltarget_exposure": null,
+      "iwm_voltarget_exposure": 1.0,
       "monitoring_only": true,
       "owner_decision": "OWNER_DECISION_009",
-      "as_of": "2026-11-05",
-      "freshness_status": "STALE_FIRST",
-      "state": "STALE",
-      "signal_generation": "WITHHELD",
-      "stale_count": 1,
+      "as_of": "2026-11-06",
+      "freshness_status": "FRESH",
+      "state": "ACTIVE",
+      "signal_generation": "GENERATED",
+      "stale_count": 0,
       "expected_as_of": "2026-11-06",
-      "data_sha256": "9d7858cef350f7a0f83597c3e511cfac6fb40c0ad1b3626a6473b49f75d3c8a0",
+      "data_sha256": "8ebf6f290f93d5ec9543b84df4a9b4844c584092f3d4e9efa1dd111e44d816a3",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
-      "data_validation_errors": []
+      "data_validation_errors": [],
+      "validation_warnings": [],
+      "monitoring_model_outputs": null
     },
     "BTC": {
       "production_model": "OPTION_AC_V1",
@@ -135,23 +139,23 @@
       "asset_scope": "CRYPTO_DATA_PENDING_MONITORING_ONLY",
       "signals_actionable": false,
       "iwm_voltarget_model": "",
-      "iwm_voltarget_exposure": 0.5966,
+      "iwm_voltarget_exposure": 0.5968,
       "monitoring_only": true,
       "owner_decision": "",
-      "as_of": "2026-11-05",
+      "as_of": "2026-11-06",
       "freshness_status": "DATA_PENDING",
       "state": "PENDING",
       "signal_generation": "PENDING",
       "stale_count": 1,
-      "expected_as_of": "2026-11-06",
-      "data_sha256": "dfa56e2c22d8748033ab5c178c6f44fe5c3b0c9ff71a7c2bc6c2389e94c9a089",
+      "expected_as_of": "2026-11-07",
+      "data_sha256": "0834592cdcbed45d62cdba243b9d34e57d48d4b07171e5c97367c8e402881b8c",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
       "data_validation_errors": [],
       "validation_warnings": [
         {
           "code": "newest_completed_day_provider_lag",
           "dates": [
-            "2026-11-06"
+            "2026-11-07"
           ],
           "provider": "yahoo/yfinance",
           "exchange_corroboration": {
@@ -162,7 +166,7 @@
             },
             "kraken": {
               "status": "CONFIRMED",
-              "date": "2026-11-06",
+              "date": "2026-11-07",
               "completed": true,
               "pair": "XBTUSD"
             }
@@ -171,7 +175,7 @@
       ],
       "monitoring_model_outputs": {
         "OPTION_AC_V1": {
-          "exposure": 0.5966,
+          "exposure": 0.5968,
           "signal": "RISK_ON"
         },
         "DMA_V1": {
@@ -179,7 +183,7 @@
           "signal": "RISK_ON"
         },
         "VOLTARGET_V1": {
-          "exposure": 0.5966,
+          "exposure": 0.5968,
           "signal": "RISK_ON"
         }
       }
@@ -197,23 +201,23 @@
       "asset_scope": "CRYPTO_DATA_PENDING_MONITORING_ONLY",
       "signals_actionable": false,
       "iwm_voltarget_model": "",
-      "iwm_voltarget_exposure": 0.4456,
+      "iwm_voltarget_exposure": 0.4454,
       "monitoring_only": true,
       "owner_decision": "",
-      "as_of": "2026-11-05",
+      "as_of": "2026-11-06",
       "freshness_status": "DATA_PENDING",
       "state": "PENDING",
       "signal_generation": "PENDING",
       "stale_count": 1,
-      "expected_as_of": "2026-11-06",
-      "data_sha256": "0adbbd36939846830b5b57331d1d132a091787092500ad45397a20c2d6667a8c",
+      "expected_as_of": "2026-11-07",
+      "data_sha256": "a6468ee9022dcc7f6b22466bd6ca140a7698c4d0d3cec583f7d7a5438e5cb1b1",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
       "data_validation_errors": [],
       "validation_warnings": [
         {
           "code": "newest_completed_day_provider_lag",
           "dates": [
-            "2026-11-06"
+            "2026-11-07"
           ],
           "provider": "yahoo/yfinance",
           "exchange_corroboration": {
@@ -224,7 +228,7 @@
             },
             "kraken": {
               "status": "CONFIRMED",
-              "date": "2026-11-06",
+              "date": "2026-11-07",
               "completed": true,
               "pair": "ETHUSD"
             }
@@ -233,7 +237,7 @@
       ],
       "monitoring_model_outputs": {
         "OPTION_AC_V1": {
-          "exposure": 0.4456,
+          "exposure": 0.4454,
           "signal": "RISK_ON"
         },
         "DMA_V1": {
@@ -241,7 +245,7 @@
           "signal": "RISK_ON"
         },
         "VOLTARGET_V1": {
-          "exposure": 0.4456,
+          "exposure": 0.4454,
           "signal": "RISK_ON"
         }
       }
@@ -259,23 +263,23 @@
       "asset_scope": "CRYPTO_DATA_PENDING_MONITORING_ONLY",
       "signals_actionable": false,
       "iwm_voltarget_model": "",
-      "iwm_voltarget_exposure": 0.4619,
+      "iwm_voltarget_exposure": 0.4601,
       "monitoring_only": true,
       "owner_decision": "",
-      "as_of": "2026-11-05",
+      "as_of": "2026-11-06",
       "freshness_status": "DATA_PENDING",
       "state": "PENDING",
       "signal_generation": "PENDING",
       "stale_count": 1,
-      "expected_as_of": "2026-11-06",
-      "data_sha256": "ca226ccbb44ac501aac9259c6e33e2ea75007f2f2f6c1a337086e46b09557c6c",
+      "expected_as_of": "2026-11-07",
+      "data_sha256": "244211362af1a50c4942295e8a71fff1ea3cbdb6bc6a3c8e926add4b50080991",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
       "data_validation_errors": [],
       "validation_warnings": [
         {
           "code": "newest_completed_day_provider_lag",
           "dates": [
-            "2026-11-06"
+            "2026-11-07"
           ],
           "provider": "yahoo/yfinance",
           "exchange_corroboration": {
@@ -286,7 +290,7 @@
             },
             "kraken": {
               "status": "CONFIRMED",
-              "date": "2026-11-06",
+              "date": "2026-11-07",
               "completed": true,
               "pair": "SOLUSD"
             }
@@ -295,7 +299,7 @@
       ],
       "monitoring_model_outputs": {
         "OPTION_AC_V1": {
-          "exposure": 0.4619,
+          "exposure": 0.4601,
           "signal": "RISK_ON"
         },
         "DMA_V1": {
@@ -303,7 +307,7 @@
           "signal": "RISK_ON"
         },
         "VOLTARGET_V1": {
-          "exposure": 0.4619,
+          "exposure": 0.4601,
           "signal": "RISK_ON"
         }
       }
