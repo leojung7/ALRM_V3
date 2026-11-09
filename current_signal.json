@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-08 02:06:32 UTC",
+  "timestamp": "2026-11-09 02:02:53 UTC",
   "system": "ALRM_V3",
   "version": "production-option-ac-iwm-monitoring-matrix",
   "production_model": "OPTION_AC_V1",
@@ -120,7 +120,7 @@
       "signal_generation": "GENERATED",
       "stale_count": 0,
       "expected_as_of": "2026-11-06",
-      "data_sha256": "95f36018089469de38405982ff048c713643e9d2c622b2ce6408c8d819ff0af2",
+      "data_sha256": "70b521c68e4f0f9d0fb484e80001cb8f2daf084d90216a037c1f5cf51084dacb",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
       "data_validation_errors": [],
       "validation_warnings": [],
@@ -139,23 +139,23 @@
       "asset_scope": "CRYPTO_DATA_PENDING_MONITORING_ONLY",
       "signals_actionable": false,
       "iwm_voltarget_model": "",
-      "iwm_voltarget_exposure": 0.5968,
+      "iwm_voltarget_exposure": 0.5986,
       "monitoring_only": true,
       "owner_decision": "",
-      "as_of": "2026-11-06",
+      "as_of": "2026-11-07",
       "freshness_status": "DATA_PENDING",
       "state": "PENDING",
       "signal_generation": "PENDING",
       "stale_count": 1,
-      "expected_as_of": "2026-11-07",
-      "data_sha256": "0834592cdcbed45d62cdba243b9d34e57d48d4b07171e5c97367c8e402881b8c",
+      "expected_as_of": "2026-11-08",
+      "data_sha256": "be9c175b1ddff06bb1205d0371f26fbba15f379a22bdcf65c88ed18af83a2204",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
       "data_validation_errors": [],
       "validation_warnings": [
         {
           "code": "newest_completed_day_provider_lag",
           "dates": [
-            "2026-11-07"
+            "2026-11-08"
           ],
           "provider": "yahoo/yfinance",
           "exchange_corroboration": {
@@ -166,7 +166,7 @@
             },
             "kraken": {
               "status": "CONFIRMED",
-              "date": "2026-11-07",
+              "date": "2026-11-08",
               "completed": true,
               "pair": "XBTUSD"
             }
@@ -175,7 +175,7 @@
       ],
       "monitoring_model_outputs": {
         "OPTION_AC_V1": {
-          "exposure": 0.5968,
+          "exposure": 0.5986,
           "signal": "RISK_ON"
         },
         "DMA_V1": {
@@ -183,7 +183,7 @@
           "signal": "RISK_ON"
         },
         "VOLTARGET_V1": {
-          "exposure": 0.5968,
+          "exposure": 0.5986,
           "signal": "RISK_ON"
         }
       }
@@ -204,20 +204,20 @@
       "iwm_voltarget_exposure": 0.4454,
       "monitoring_only": true,
       "owner_decision": "",
-      "as_of": "2026-11-06",
+      "as_of": "2026-11-07",
       "freshness_status": "DATA_PENDING",
       "state": "PENDING",
       "signal_generation": "PENDING",
       "stale_count": 1,
-      "expected_as_of": "2026-11-07",
-      "data_sha256": "a6468ee9022dcc7f6b22466bd6ca140a7698c4d0d3cec583f7d7a5438e5cb1b1",
+      "expected_as_of": "2026-11-08",
+      "data_sha256": "f42e54b2c8a664bee6b65b1a621d7d014b07417d89001b88d89afb1b06d794c8",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
       "data_validation_errors": [],
       "validation_warnings": [
         {
           "code": "newest_completed_day_provider_lag",
           "dates": [
-            "2026-11-07"
+            "2026-11-08"
           ],
           "provider": "yahoo/yfinance",
           "exchange_corroboration": {
@@ -228,7 +228,7 @@
             },
             "kraken": {
               "status": "CONFIRMED",
-              "date": "2026-11-07",
+              "date": "2026-11-08",
               "completed": true,
               "pair": "ETHUSD"
             }
@@ -263,23 +263,23 @@
       "asset_scope": "CRYPTO_DATA_PENDING_MONITORING_ONLY",
       "signals_actionable": false,
       "iwm_voltarget_model": "",
-      "iwm_voltarget_exposure": 0.4601,
+      "iwm_voltarget_exposure": 0.4644,
       "monitoring_only": true,
       "owner_decision": "",
-      "as_of": "2026-11-06",
+      "as_of": "2026-11-07",
       "freshness_status": "DATA_PENDING",
       "state": "PENDING",
       "signal_generation": "PENDING",
       "stale_count": 1,
-      "expected_as_of": "2026-11-07",
-      "data_sha256": "244211362af1a50c4942295e8a71fff1ea3cbdb6bc6a3c8e926add4b50080991",
+      "expected_as_of": "2026-11-08",
+      "data_sha256": "3e1c3e651b400cf465543a7ee0677aca51a8e0be232b6668882b94d61d7ff397",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
       "data_validation_errors": [],
       "validation_warnings": [
         {
           "code": "newest_completed_day_provider_lag",
           "dates": [
-            "2026-11-07"
+            "2026-11-08"
           ],
           "provider": "yahoo/yfinance",
           "exchange_corroboration": {
@@ -290,7 +290,7 @@
             },
             "kraken": {
               "status": "CONFIRMED",
-              "date": "2026-11-07",
+              "date": "2026-11-08",
               "completed": true,
               "pair": "SOLUSD"
             }
@@ -299,7 +299,7 @@
       ],
       "monitoring_model_outputs": {
         "OPTION_AC_V1": {
-          "exposure": 0.4601,
+          "exposure": 0.4644,
           "signal": "RISK_ON"
         },
         "DMA_V1": {
@@ -307,7 +307,7 @@
           "signal": "RISK_ON"
         },
         "VOLTARGET_V1": {
-          "exposure": 0.4601,
+          "exposure": 0.4644,
           "signal": "RISK_ON"
         }
       }
