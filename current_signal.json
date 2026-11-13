@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-13 02:52:09 UTC",
+  "timestamp": "2026-11-13 07:42:49 UTC",
   "system": "ALRM_V3",
   "version": "production-option-ac-iwm-monitoring-matrix",
   "production_model": "OPTION_AC_V1",
@@ -7,8 +7,8 @@
   "shadow_capital_authorized": false,
   "production_routing": false,
   "capital_authorized": false,
-  "status": "PARTIAL_PENDING",
-  "signals_actionable": false,
+  "status": "OK",
+  "signals_actionable": true,
   "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
   "ALRM_IWM_SHADOW_START_DATE": "2026-10-25",
   "ALRM_FREEZE_DAY": null,
@@ -64,7 +64,7 @@
       "signal_generation": "GENERATED",
       "stale_count": 0,
       "expected_as_of": "2026-11-12",
-      "data_sha256": "0fcaa1629701e192b033d614e8459220fd6f2d6cdd79d14250d5beaa5fd56ded",
+      "data_sha256": "cb03c37039e02bec410d9a6c47c30b7f8be22af5a28541d09d61e60ee395bd2e",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
       "data_validation_errors": [],
       "validation_warnings": [],
@@ -92,7 +92,7 @@
       "signal_generation": "GENERATED",
       "stale_count": 0,
       "expected_as_of": "2026-11-12",
-      "data_sha256": "c55503776df63d01712d4f9c43ef8651356edb4fae19fb97ffeb935a69fdfc48",
+      "data_sha256": "1a92f68e9828652ce8d295d05741e6f829f8bda47d35a3ecb272a46b6f5a2e57",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
       "data_validation_errors": [],
       "validation_warnings": [],
@@ -120,7 +120,7 @@
       "signal_generation": "GENERATED",
       "stale_count": 0,
       "expected_as_of": "2026-11-12",
-      "data_sha256": "9572e6c205f3215a781c4cb3857d6b05b6c8dcb9454fbbd9a5246a17b59cf163",
+      "data_sha256": "ff8fe91e518b0129f9226dae9e975944507b8c44d8ad802fad8ade80bf268a04",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
       "data_validation_errors": [],
       "validation_warnings": [],
@@ -128,189 +128,87 @@
     },
     "BTC": {
       "production_model": "OPTION_AC_V1",
-      "production_signal": "MISSING",
-      "production_exposure": null,
+      "production_signal": "RISK_OFF",
+      "production_exposure": 0.1,
       "shadow_model": "DMA_V1",
-      "shadow_signal": "MISSING",
-      "shadow_exposure": null,
+      "shadow_signal": "RISK_ON",
+      "shadow_exposure": 0.1216,
       "shadow_capital_authorized": false,
       "production_routing": false,
       "capital_authorized": false,
-      "asset_scope": "CRYPTO_DATA_PENDING_MONITORING_ONLY",
-      "signals_actionable": false,
+      "asset_scope": "ALRM_V3",
+      "signals_actionable": true,
       "iwm_voltarget_model": "",
-      "iwm_voltarget_exposure": 0.5921,
-      "monitoring_only": true,
+      "iwm_voltarget_exposure": null,
+      "monitoring_only": false,
       "owner_decision": "",
-      "as_of": "2026-11-11",
-      "freshness_status": "DATA_PENDING",
-      "state": "PENDING",
-      "signal_generation": "PENDING",
-      "stale_count": 1,
+      "as_of": "2026-11-12",
+      "freshness_status": "FRESH",
+      "state": "ACTIVE",
+      "signal_generation": "GENERATED",
+      "stale_count": 0,
       "expected_as_of": "2026-11-12",
-      "data_sha256": "6eefbdeca0da456567e505473ab4188d951fd3a58c7cd198c2dee174866027b3",
+      "data_sha256": "c3b9787ef5c1ba095c6d24d4bb3f9cd8076fc15d99de76f63f6dc37b6703b6fb",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
       "data_validation_errors": [],
-      "validation_warnings": [
-        {
-          "code": "newest_completed_day_provider_lag",
-          "dates": [
-            "2026-11-12"
-          ],
-          "provider": "yahoo/yfinance",
-          "exchange_corroboration": {
-            "binance": {
-              "status": "HTTP_451",
-              "http_status": 451,
-              "detail": "HTTP Error 451: "
-            },
-            "kraken": {
-              "status": "CONFIRMED",
-              "date": "2026-11-12",
-              "completed": true,
-              "pair": "XBTUSD"
-            }
-          }
-        }
-      ],
-      "monitoring_model_outputs": {
-        "OPTION_AC_V1": {
-          "exposure": 0.5921,
-          "signal": "RISK_ON"
-        },
-        "DMA_V1": {
-          "exposure": 0.2746,
-          "signal": "RISK_ON"
-        },
-        "VOLTARGET_V1": {
-          "exposure": 0.5921,
-          "signal": "RISK_ON"
-        }
-      }
+      "validation_warnings": [],
+      "monitoring_model_outputs": null
     },
     "ETH": {
       "production_model": "OPTION_AC_V1",
-      "production_signal": "MISSING",
-      "production_exposure": null,
+      "production_signal": "RISK_OFF",
+      "production_exposure": 0.1,
       "shadow_model": "DMA_V1",
-      "shadow_signal": "MISSING",
-      "shadow_exposure": null,
+      "shadow_signal": "RISK_OFF",
+      "shadow_exposure": 0.0041,
       "shadow_capital_authorized": false,
       "production_routing": false,
       "capital_authorized": false,
-      "asset_scope": "CRYPTO_DATA_PENDING_MONITORING_ONLY",
-      "signals_actionable": false,
+      "asset_scope": "ALRM_V3",
+      "signals_actionable": true,
       "iwm_voltarget_model": "",
-      "iwm_voltarget_exposure": 0.4166,
-      "monitoring_only": true,
+      "iwm_voltarget_exposure": null,
+      "monitoring_only": false,
       "owner_decision": "",
-      "as_of": "2026-11-11",
-      "freshness_status": "DATA_PENDING",
-      "state": "PENDING",
-      "signal_generation": "PENDING",
-      "stale_count": 1,
+      "as_of": "2026-11-12",
+      "freshness_status": "FRESH",
+      "state": "ACTIVE",
+      "signal_generation": "GENERATED",
+      "stale_count": 0,
       "expected_as_of": "2026-11-12",
-      "data_sha256": "9dd997ec85e1093a8f2f6d033fb0426af28451b3ad4fd4c2ea7359916e80a22d",
+      "data_sha256": "7218e803f6139e4e76d8f05f296bf95908bf25afa9a06c693b4a4aa594ce5009",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
       "data_validation_errors": [],
-      "validation_warnings": [
-        {
-          "code": "newest_completed_day_provider_lag",
-          "dates": [
-            "2026-11-12"
-          ],
-          "provider": "yahoo/yfinance",
-          "exchange_corroboration": {
-            "binance": {
-              "status": "HTTP_451",
-              "http_status": 451,
-              "detail": "HTTP Error 451: "
-            },
-            "kraken": {
-              "status": "CONFIRMED",
-              "date": "2026-11-12",
-              "completed": true,
-              "pair": "ETHUSD"
-            }
-          }
-        }
-      ],
-      "monitoring_model_outputs": {
-        "OPTION_AC_V1": {
-          "exposure": 0.1,
-          "signal": "RISK_OFF"
-        },
-        "DMA_V1": {
-          "exposure": 0.0041,
-          "signal": "RISK_OFF"
-        },
-        "VOLTARGET_V1": {
-          "exposure": 0.4166,
-          "signal": "RISK_ON"
-        }
-      }
+      "validation_warnings": [],
+      "monitoring_model_outputs": null
     },
     "SOL": {
       "production_model": "OPTION_AC_V1",
-      "production_signal": "MISSING",
-      "production_exposure": null,
+      "production_signal": "RISK_OFF",
+      "production_exposure": 0.1,
       "shadow_model": "DMA_V1",
-      "shadow_signal": "MISSING",
-      "shadow_exposure": null,
+      "shadow_signal": "RISK_OFF",
+      "shadow_exposure": 0.0,
       "shadow_capital_authorized": false,
       "production_routing": false,
       "capital_authorized": false,
-      "asset_scope": "CRYPTO_DATA_PENDING_MONITORING_ONLY",
-      "signals_actionable": false,
+      "asset_scope": "ALRM_V3",
+      "signals_actionable": true,
       "iwm_voltarget_model": "",
-      "iwm_voltarget_exposure": 0.4452,
-      "monitoring_only": true,
+      "iwm_voltarget_exposure": null,
+      "monitoring_only": false,
       "owner_decision": "",
-      "as_of": "2026-11-11",
-      "freshness_status": "DATA_PENDING",
-      "state": "PENDING",
-      "signal_generation": "PENDING",
-      "stale_count": 1,
+      "as_of": "2026-11-12",
+      "freshness_status": "FRESH",
+      "state": "ACTIVE",
+      "signal_generation": "GENERATED",
+      "stale_count": 0,
       "expected_as_of": "2026-11-12",
-      "data_sha256": "51fa67b6ce343e6a55a8b628695f82762048eafc37558014f731854c3c291ef5",
+      "data_sha256": "070e5b6be3a768fa846f1cbe10be64c4dc8bbdbee614fbff8e2895d7a7721158",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
       "data_validation_errors": [],
-      "validation_warnings": [
-        {
-          "code": "newest_completed_day_provider_lag",
-          "dates": [
-            "2026-11-12"
-          ],
-          "provider": "yahoo/yfinance",
-          "exchange_corroboration": {
-            "binance": {
-              "status": "HTTP_451",
-              "http_status": 451,
-              "detail": "HTTP Error 451: "
-            },
-            "kraken": {
-              "status": "CONFIRMED",
-              "date": "2026-11-12",
-              "completed": true,
-              "pair": "SOLUSD"
-            }
-          }
-        }
-      ],
-      "monitoring_model_outputs": {
-        "OPTION_AC_V1": {
-          "exposure": 0.1,
-          "signal": "RISK_OFF"
-        },
-        "DMA_V1": {
-          "exposure": 0.0,
-          "signal": "RISK_OFF"
-        },
-        "VOLTARGET_V1": {
-          "exposure": 0.4452,
-          "signal": "RISK_ON"
-        }
-      }
+      "validation_warnings": [],
+      "monitoring_model_outputs": null
     }
   }
 }
