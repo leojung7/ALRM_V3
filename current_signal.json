@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-19 08:33:07 UTC",
+  "timestamp": "2026-11-19 08:42:31 UTC",
   "system": "ALRM_V3",
   "version": "production-option-ac-iwm-monitoring-matrix",
   "production_model": "OPTION_AC_V1",
@@ -120,7 +120,7 @@
       "signal_generation": "GENERATED",
       "stale_count": 0,
       "expected_as_of": "2026-11-18",
-      "data_sha256": "9a4710377feb232275251f7354f14e5daef523d7240c18f4f8dbb024a24fd015",
+      "data_sha256": "6c118573d804ed1cfa25d572a360c66ca6124590f6809786a652ad3c8c04c01a",
       "runner_sha256": "d227f2bda8df9a93d0eeefca3a86c11f7a3751fd1fa46a96ed64e6b41539c766",
       "data_validation_errors": [],
       "validation_warnings": [],
